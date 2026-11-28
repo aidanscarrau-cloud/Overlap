@@ -58,7 +58,9 @@ language sql stable security definer set search_path = '' as $$
 $$;
 grant execute on function public.team_analysis_ok(uuid) to authenticated;
 
-create or replace function public.set_club_from_team() returns trigger
+-- For the analysis tables (which have updated_at). Players and sessions keep set_club_from_team, which
+-- must not touch updated_at: they don't have that column (see update 43).
+create or replace function public.set_club_from_team_touch() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   select t.club_id into new.club_id from public.teams t where t.id = new.team_id;
@@ -83,7 +85,7 @@ create table if not exists public.clip_playlists (
 create index if not exists clip_playlists_team_idx on public.clip_playlists (team_id);
 drop trigger if exists clip_playlists_club on public.clip_playlists;
 create trigger clip_playlists_club before insert or update on public.clip_playlists
-  for each row execute function public.set_club_from_team();
+  for each row execute function public.set_club_from_team_touch();
 alter table public.clip_playlists enable row level security;
 drop policy if exists clip_playlists_all on public.clip_playlists;
 create policy clip_playlists_all on public.clip_playlists for all to authenticated
@@ -111,7 +113,7 @@ create table if not exists public.scouting_reports (
 create index if not exists scouting_reports_team_idx on public.scouting_reports (team_id);
 drop trigger if exists scouting_reports_club on public.scouting_reports;
 create trigger scouting_reports_club before insert or update on public.scouting_reports
-  for each row execute function public.set_club_from_team();
+  for each row execute function public.set_club_from_team_touch();
 alter table public.scouting_reports enable row level security;
 drop policy if exists scouting_reports_all on public.scouting_reports;
 create policy scouting_reports_all on public.scouting_reports for all to authenticated

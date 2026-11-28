@@ -56,7 +56,7 @@ create table if not exists public.code_windows (
 );
 drop trigger if exists code_windows_club on public.code_windows;
 create trigger code_windows_club before insert or update on public.code_windows
-  for each row execute function public.set_club_from_team();
+  for each row execute function public.set_club_from_team_touch();
 alter table public.code_windows enable row level security;
 drop policy if exists code_windows_all on public.code_windows;
 create policy code_windows_all on public.code_windows for all to authenticated
