@@ -1026,7 +1026,7 @@ function GroupCreator({ onOpen, onCancel }: { onOpen: (id: string) => void; onCa
       <input className="input" autoFocus maxLength={60} placeholder="Group name, e.g. Strikers or Saturday drivers" value={name} onChange={(e) => setName(e.target.value)} aria-label="Group name" />
       <PeoplePicker exclude={new Set()} chosen={chosen} setChosen={setChosen} />
       <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>
-        Groups with players need at least two adults (you plus another coach or a parent), and club admins can see them.
+        Groups with players need at least two adults (you plus another coach or a parent). Only the people you add can see the group.
       </p>
       <div className="sheet-actions">
         <button className="btn sm" onClick={onCancel}>
