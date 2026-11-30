@@ -1,11 +1,10 @@
 "use client";
 
-import { FamilyInjuries } from "../injuries/Injuries";
-import { usePro } from "../Pro";
+
 import Link from "next/link";
 import { useApp } from "../AppProvider";
-import { ReplyBadge, ReplyButtons } from "../Replies";
-import { MyAvailability, NoTeams } from "./Overview";
+import { ReplyButtons } from "../Replies";
+import { NoTeams } from "./Overview";
 
 import { totalMins } from "@/components/ui";
 
@@ -14,7 +13,7 @@ import {addMins, fmtDay, fmtLongMon, fmtMon, fmtNum, iso, todayIso, whenLabel, c
 import { timeAgo } from "./Announcements";
 import { STATUS } from "@/lib/constants";
 import { InstallHint } from "./Notifications";
-import { SelfReviewPrompts } from "../idp/SelfReview";
+
 import { isStaffRole } from "@/lib/permissions";
 import { initials } from "@/lib/format";
 import type { Match, Session } from "@/lib/types";
@@ -329,8 +328,7 @@ function ClubNews() {
 /* ---------------------------------------------------------- Players & parents */
 
 function FamilyHome() {
-  const { data, myPlayers, kidName, goalsOf, squadOf } = useApp();
-  const pro = usePro();
+  const { data, myPlayers, kidName, squadOf } = useApp();
   const parent = data.role === "parent";
   const greeting = greet();
   const first = (data.myName || "").split(" ")[0];
@@ -343,15 +341,6 @@ function FamilyHome() {
   const nextMatch = data.matches
     .filter((m) => teamIds.includes(m.team_id) && m.date >= today && m.status !== "played")
     .sort((a, b) => (a.date + a.kickoff).localeCompare(b.date + b.kickoff))[0];
-
-  // Things that need doing or knowing, as plain sentences.
-  const attention: string[] = [];
-  for (const p of myPlayers) {
-    const who = parent ? kidName(p) : "You";
-    if (p.status !== "available") attention.push(`${who} ${parent ? "is" : "are"} marked ${STATUS[p.status].toLowerCase()}${p.status_note ? ` (${p.status_note})` : ""}.`);
-    const overdue = goalsOf(p.id).filter((g) => g.status === "active" && g.target_date && g.target_date < today);
-    if (overdue.length) attention.push(`${overdue.length} of ${parent ? `${kidName(p)}'s` : "your"} goals ${overdue.length === 1 ? "is" : "are"} past ${overdue.length === 1 ? "its" : "their"} target date.`);
-  }
 
   if (!myPlayers.length)
     return (
@@ -372,6 +361,9 @@ function FamilyHome() {
       ...data.matches.filter((m) => teamIdsOf.includes(m.team_id) && m.date >= today && m.status === "scheduled").map(matchEv),
     ].sort(byWhen);
   const shownMatch = new Set<string>();
+  // Sessions already shown on a child's ticket at the top.
+  const onTicket = new Set(myPlayers.map((p) => evsFor(p.team_ids)[0]).filter((e) => e && !e.m).map((e) => e!.id));
+  const later = week.filter((s) => !onTicket.has(s.id));
 
   return (
     <div className="md-home">
@@ -417,9 +409,6 @@ function FamilyHome() {
                     Directions
                   </a>
                 )}
-                <Link className="btn ghost-light" href={`/matches?m=${e.id}`}>
-                  {e.m?.squad_published ? "Line-up" : "Match details"}
-                </Link>
               </div>
             )}
           </section>
@@ -427,8 +416,6 @@ function FamilyHome() {
       })}
 
       <InstallHint />
-
-      {pro && <FamilyInjuries />}
 
       {nextMatch && !shownMatch.has(nextMatch.id) && (
         <section className="md-match">
@@ -449,98 +436,35 @@ function FamilyHome() {
             .map((p) => (
               <ReplyButtons key={p.id} matchId={nextMatch.id} playerId={p.id} label={parent ? `Can ${kidName(p)} play?` : "Can you play?"} who={parent ? kidName(p) : undefined} />
             ))}
-          <div className="md-match-actions">
-            {nextMatch.venue && (
-              <a className="btn" href={mapsUrl(nextMatch.venue)} target="_blank" rel="noreferrer">
-                Directions
-              </a>
-            )}
-            <Link className="btn" href={`/matches?m=${nextMatch.id}`}>
-              {nextMatch.squad_published ? "Line-up" : "Match details"}
-            </Link>
-          </div>
         </section>
       )}
 
-      <SelfReviewPrompts />
-
-      {week.length > 0 && (
+      {/* The rest of this week's training, each with its own yes/no, so there's no separate schedule to visit. */}
+      {later.length > 0 && (
         <section className="md-sec">
           <div className="md-sec-h">
-            <h2>This week</h2>
-            <Link href="/sessions">Schedule</Link>
+            <h2>Also this week</h2>
           </div>
-          <div className="md-list">
-            {week.map((s) => (
-              <div key={s.id} className="md-row static">
-                <DateTile date={s.date} />
-                <span className="md-row-main">
-                  <b>{s.title || "Training"}</b>
-                  <small>{[time12(s.start_time), s.location, teamIds.length > 1 ? tName(s.team_id) : ""].filter(Boolean).join(" · ")}</small>
-                </span>
-                <span className="calm-badges">
-                  {myPlayers
-                    .filter((p) => p.team_ids.includes(s.team_id))
-                    .map((p) => (
-                      <ReplyBadge key={p.id} sessionId={s.id} playerId={p.id} name={myPlayers.length > 1 ? kidName(p) : undefined} />
-                    ))}
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {attention.length > 0 && (
-        <section className="md-sec">
-          <div className="md-sec-h">
-            <h2>Heads up</h2>
-          </div>
-          <div className="md-list">
-            {attention.map((t, i) => (
-              <div key={i} className="md-row static need">
-                <span className="need-dot" aria-hidden="true" />
-                <span className="md-row-main">
-                  <b>{t}</b>
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {myPlayers.map((p) => {
-        const goals = goalsOf(p.id).filter((g) => g.status === "active");
-        if (!goals.length || !pro) return null;
-        return (
-          <section key={"g" + p.id} className="md-sec">
-            <div className="md-sec-h">
-              <h2>{parent ? `${kidName(p)}'s goals` : "Your goals"}</h2>
-              <Link href={`/development/${p.id}`}>{parent ? `${kidName(p)}'s progress` : "My progress"}</Link>
-            </div>
-            <div className="md-list">
-              {goals.map((g) => (
-                <Link key={g.id} href={`/development/${p.id}`} className="md-row goal">
+          <div className="fam-week">
+            {later.map((s) => (
+              <div key={s.id} className="fam-week-item">
+                <div className="fam-week-when">
+                  <DateTile date={s.date} />
                   <span className="md-row-main">
-                    <b>{g.title}</b>
-                    <span className="goalbar" aria-hidden="true">
-                      <i style={{ width: `${Math.max(4, g.progress)}%` }} />
-                    </span>
+                    <b>{s.title || "Training"}</b>
+                    <small>{[time12(s.start_time), s.location, teamIds.length > 1 ? tName(s.team_id) : ""].filter(Boolean).join(" · ")}</small>
                   </span>
-                  <span className="pill">{g.progress}%</span>
-                </Link>
-              ))}
-            </div>
-          </section>
-        );
-      })}
-
-
-      <ClubNews />
-
-      {myPlayers.map((p) => (
-        <MyAvailability key={"a" + p.id} playerId={p.id} status={p.status} note={p.status_note} name={kidName(p)} parent={parent} />
-      ))}
+                </div>
+                {myPlayers
+                  .filter((p) => p.team_ids.includes(s.team_id))
+                  .map((p) => (
+                    <ReplyButtons key={p.id} sessionId={s.id} playerId={p.id} label={parent ? `Is ${kidName(p)} coming?` : "Are you coming?"} who={parent ? kidName(p) : undefined} />
+                  ))}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

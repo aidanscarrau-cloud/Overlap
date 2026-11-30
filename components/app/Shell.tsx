@@ -44,9 +44,9 @@ const DESK = ["/drills", "/trials", "/insights", "/analysis", "/club"];
 // Sections that need Overlap Pro.
 const PRO_PATHS = ["/development", "/fitness", "/trials", "/insights", "/drills", "/analysis"];
 
+// Families only get the essentials: replying to training, their child's progress, and chat.
 const FAMILY_NAV = [
   { href: "/home", label: "Home", short: "Home", icon: "i-home" },
-  { href: "/sessions", label: "Schedule", short: "Schedule", icon: "i-cal" },
   {
     href: "/development",
     label: "Progress",
@@ -54,7 +54,6 @@ const FAMILY_NAV = [
     icon: "i-target",
   },
   { href: "/chat", label: "Chat", short: "Chat", icon: "i-chat" },
-  { href: "/announcements", label: "News", short: "News", icon: "i-megaphone" },
   { href: "/club", label: "Account", short: "Account", icon: "i-people" },
 ];
 
