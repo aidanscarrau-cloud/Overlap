@@ -242,7 +242,10 @@ export function Chat() {
                   <ChatAvatar chat={c} />
                   <span className="chat-li-main">
                     <span className="chat-li-top">
-                      <b>{c.kind === "team" ? `${c.name} team` : c.name}</b>
+                      <b>
+                        {c.kind === "team" ? `${c.name} team` : c.name}
+                        {c.member === false && <span className="chat-adminview">Admin view</span>}
+                      </b>
                       <small className={hot ? "hot" : undefined}>{ago(c.last_at)}</small>
                     </span>
                     <span className="chat-li-bottom">
@@ -393,8 +396,10 @@ function Conversation({ chat, onBack, onChanged, onLeft }: { chat: ChatSummary; 
   const nearBottom = useRef(true);
   const staffRole = data.role === "admin" || data.role === "coach" || data.role === "assistant";
   const moderator = isAdmin || (chat.kind === "team" && staffRole && manages(chat.team_id)) || ((chat.kind === "staff" || chat.kind === "group") && staffRole);
-  const canPost = data.chatCanSend && (posting === "all" || moderator);
-  const canReact = data.chatCanSend && reactOk;
+  // A club admin reading someone else's group or direct message can't post in it.
+  const lookingIn = chat.member === false;
+  const canPost = data.chatCanSend && (posting === "all" || moderator) && !(lookingIn && (chat.kind === "direct" || chat.kind === "group"));
+  const canReact = data.chatCanSend && reactOk && !(lookingIn && (chat.kind === "direct" || chat.kind === "group"));
   const roleOf = useMemo(() => new Map(data.members.map((m) => [m.user_id, m.role])), [data.members]);
   const nameOf = useMemo(() => new Map(data.members.map((m) => [m.user_id, m.full_name])), [data.members]);
 
@@ -938,7 +943,13 @@ function Conversation({ chat, onBack, onChanged, onLeft }: { chat: ChatSummary; 
           </form>
         </div>
       ) : (
-        <p className="chat-readonly">{data.chatCanSend ? "Only coaches can post in this chat. You can still react to messages." : "You can read the team chat. Coaches and parents send the messages."}</p>
+        <p className="chat-readonly">
+          {lookingIn && (chat.kind === "direct" || chat.kind === "group")
+            ? "You can read this chat because you're a club admin. Only the people in it can send messages, and they aren't told when an admin reads it."
+            : data.chatCanSend
+              ? "Only coaches can post in this chat. You can still react to messages."
+              : "You can read the team chat. Coaches and parents send the messages."}
+        </p>
       )}
     </>
   );
@@ -1026,7 +1037,7 @@ function GroupCreator({ onOpen, onCancel }: { onOpen: (id: string) => void; onCa
       <input className="input" autoFocus maxLength={60} placeholder="Group name, e.g. Strikers or Saturday drivers" value={name} onChange={(e) => setName(e.target.value)} aria-label="Group name" />
       <PeoplePicker exclude={new Set()} chosen={chosen} setChosen={setChosen} />
       <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>
-        Groups with players need at least two adults (you plus another coach or a parent). Only the people you add can see the group.
+        Groups with players need at least two adults (you plus another coach or a parent). Only the people you add (and club admins) can see the group.
       </p>
       <div className="sheet-actions">
         <button className="btn sm" onClick={onCancel}>

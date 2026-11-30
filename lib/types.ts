@@ -268,6 +268,8 @@ export type ChatSummary = {
   unread: number;
   muted: boolean;
   other_user: string | null;
+  /** False when a club admin is looking in on a chat they aren't part of (update 45). */
+  member?: boolean;
 };
 export type SelfReview = {
   id: string;

@@ -98,7 +98,7 @@ export default function Privacy() {
           <li>Children usually join through a parent. Parents can see everything about their own child.</li>
           <li>Each club chooses the age from which players can use team chat. Younger players can&apos;t see chat at all unless the club changes this.</li>
           <li>Private messages between an adult and a player are never available, whatever the settings.</li>
-          <li>People only see the chats they&apos;re in: a team&apos;s chat is for that team&apos;s coaches, families and players, group chats are for the people added to them, and the coaches &amp; staff chat is for admins and coaches only. Any group chat with a player in it must include at least two adults.</li>
+          <li>People only see the chats they&apos;re in: a team&apos;s chat is for that team&apos;s coaches, families and players, group chats and private messages are for the people in them, and the coaches &amp; staff chat is for admins and coaches only. The club&apos;s admins can also read every chat in the club, including private messages, to keep everyone safe; they can&apos;t post in groups or private messages they aren&apos;t part of. Any group chat with a player in it must include at least two adults.</li>
           <li>Concussion injuries can&apos;t be moved to full training or marked recovered without a doctor&apos;s clearance being recorded.</li>
           <li>
             <b>Photos:</b> photos shared in chat are only visible to members of that chat. Clubs should follow their own photo and filming consent policy; trial sign-up forms can record a filming consent box.
