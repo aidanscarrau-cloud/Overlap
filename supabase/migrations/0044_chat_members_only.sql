@@ -18,7 +18,9 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- The chat list: just the chats you can read (which are now only the ones you're in).
-create or replace function public.chat_overview(p_club uuid)
+-- (Dropped first so this can run again after update 45, which adds a column.)
+drop function if exists public.chat_overview(uuid);
+create function public.chat_overview(p_club uuid)
 returns table (id uuid, kind text, team_id uuid, posting text, name text, last_at timestamptz, last_body text, last_author text, unread int, muted boolean, other_user uuid)
 language sql stable security definer set search_path = '' as $$
   select c.id, c.kind, c.team_id, c.posting,
@@ -43,5 +45,10 @@ language sql stable security definer set search_path = '' as $$
   where c.club_id = p_club and public.chat_can_read(c.id)
   order by lm.created_at desc nulls last, c.kind, 5
 $$;
+
+do $$ begin
+  revoke execute on function public.chat_overview(uuid) from public, anon;
+  grant execute on function public.chat_overview(uuid) to authenticated;
+end $$;
 
 notify pgrst, 'reload schema';
