@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { safeNext } from "@/lib/safe-next";
 
 // Pages and files that work without signing in. The daily job checks its own secret.
 const PUBLIC_PATHS = ["/login", "/auth", "/api/cron", "/api/calendar", "/api/match-video/callback", "/api/training/callback", "/t/", "/api/trials/public", "/get-app", "/welcome", "/api/contact", "/help", "/privacy"];
@@ -46,8 +47,9 @@ export async function middleware(request: NextRequest) {
   if (user && path === "/login") {
     const next = request.nextUrl.searchParams.get("next");
     const to = request.nextUrl.clone();
-    to.pathname = next && next.startsWith("/") && !next.startsWith("//") ? next.split("?")[0] : "/home";
-    to.search = next && next.includes("?") ? next.slice(next.indexOf("?")) : "";
+    const dest = safeNext(next);
+    to.pathname = dest.split("?")[0];
+    to.search = dest.includes("?") ? dest.slice(dest.indexOf("?")) : "";
     return NextResponse.redirect(to);
   }
   // Two-step sign-in: signed in with a password, but this account also has an authenticator app and the code

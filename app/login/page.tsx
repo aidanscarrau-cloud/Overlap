@@ -3,12 +3,13 @@ import { AuthShell } from "@/components/auth/AuthShell";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { cookies } from "next/headers";
 import { LAST_CLUB_COOKIE, parseLastClub } from "@/lib/last-club";
+import { safeNext } from "@/lib/safe-next";
 
 export const metadata: Metadata = { title: "Sign in" };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const next = sp.next && sp.next.startsWith("/") && !sp.next.startsWith("//") ? sp.next : "/home";
+  const next = safeNext(sp.next);
   const club = parseLastClub((await cookies()).get(LAST_CLUB_COOKIE)?.value);
   return (
     <AuthShell club={club}>
