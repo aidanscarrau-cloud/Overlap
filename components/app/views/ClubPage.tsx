@@ -901,10 +901,10 @@ function ProfilePicture() {
     setBusy(true);
     try {
       const next = await uploadAvatar(supabase, data.userId, file);
-      const { error } = await supabase.from("profiles").update({ avatar_url: next }).eq("id", data.userId);
+      const { error } = await supabase.from("profiles").update({ avatar_url: next.stored }).eq("id", data.userId);
       if (error) throw error;
       await removeAvatarFile(supabase, url);
-      patch((x) => ({ ...x, avatars: { ...x.avatars, [data.userId]: next } }));
+      patch((x) => ({ ...x, avatars: { ...x.avatars, [data.userId]: next.display } }));
       toast("Profile picture updated");
       refresh();
     } catch (e) {

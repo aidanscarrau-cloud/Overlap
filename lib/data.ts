@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { signAvatars } from "@/lib/avatar";
 import { permsFor, type RolePerm } from "@/lib/permissions";
 import type { Evaluation, Goal, GoalUpdate } from "@/lib/idp";
 import type { AppNotification, ChatSummary, SelfReview, Match, MatchPlayer, MatchReply, NotificationPrefs, Announcement, Attendance, Club, ClubData, Drill, Member, Player, PlayerLoad, Reply, Role, Session, Team, TeamLineup, FitnessDay, FitnessResult, FitnessBand, Injury, Trial, TrialDate, TrialApplicant, TrialAttendance, TrialRating, MatchReview, MatchReport, VideoJob } from "@/lib/types";
@@ -174,6 +175,11 @@ export async function getClubData(): Promise<ClubData> {
   const linkedTeams = playerList.filter((p) => me.player_ids.includes(p.id)).flatMap((p) => p.team_ids);
   const myTeamIds = mine.role === "admin" ? teamList.map((t) => t.id) : [...new Set([...me.team_ids, ...linkedTeams])];
 
+  // Profile pictures are private (update 46): swap each stored address for a signed link.
+  const avatarList = avatarRows.error ? [] : ((avatarRows.data ?? []) as { id: string; avatar_url: string }[]);
+  const signedAvatars = await signAvatars(supabase, avatarList.map((r) => r.avatar_url));
+  const avatarMap = Object.fromEntries(avatarList.filter((r) => signedAvatars[r.avatar_url]).map((r) => [r.id, signedAvatars[r.avatar_url]]));
+
   return {
     userId: user.id,
     myName: profile.data?.full_name || user.email || "You",
@@ -228,7 +234,7 @@ export async function getClubData(): Promise<ClubData> {
     fitnessResults: fitnessResults.error ? [] : ((fitnessResults.data ?? []) as FitnessResult[]).map((r) => ({ ...r, value: Number(r.value) })),
     fitnessBands: fitnessBands.error ? [] : ((fitnessBands.data ?? []) as FitnessBand[]),
     injuries: injuries.error ? [] : ((injuries.data ?? []) as Injury[]),
-    avatars: avatarRows.error ? {} : Object.fromEntries(((avatarRows.data ?? []) as { id: string; avatar_url: string }[]).map((r) => [r.id, r.avatar_url])),
+    avatars: avatarMap,
     trials: trials.error ? [] : ((trials.data ?? []) as Trial[]),
     trialDates: trialDates.error ? [] : ((trialDates.data ?? []) as TrialDate[]),
     trialApplicants: trialApplicants.error ? [] : ((trialApplicants.data ?? []) as TrialApplicant[]),
