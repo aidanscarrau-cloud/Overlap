@@ -785,7 +785,7 @@ function ProgressChart({ test, series }: { test: FitnessTest; series: { d: strin
   const vs = series.map((s) => s.v);
   let lo = Math.min(...vs),
     hi = Math.max(...vs);
-  if (lo === hi) (lo -= 1), (hi += 1);
+  if (lo === hi) { lo -= 1; hi += 1; }
   const pad = (hi - lo) * 0.15;
   lo -= pad;
   hi += pad;
@@ -838,7 +838,7 @@ function ProgressChart({ test, series }: { test: FitnessTest; series: { d: strin
 /* ------------------------------------------------------------------ the page */
 
 export function FitnessPage() {
-  const { data, team, squad, canDo, isAdmin, myPlayers, kidName } = useApp();
+  const { data, team, squad, canDo, isAdmin } = useApp();
   const staff = data.role === "admin" || data.role === "coach" || data.role === "assistant";
   const [planning, setPlanning] = useState<FitnessDay | null | undefined>(undefined);
   const [running, setRunning] = useState<FitnessDay | null>(null);

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useApp } from "../AppProvider";
-import { hhmm, iso, parseD, todayIso, clock, clockRange } from "@/lib/format";
+import {hhmm, iso, parseD, todayIso, clock} from "@/lib/format";
 import type { Match, Session } from "@/lib/types";
 
 type Item = { kind: "session" | "match"; id: string; date: string; time: string; title: string; place: string; off: boolean };

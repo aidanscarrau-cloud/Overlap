@@ -6,11 +6,11 @@ import Link from "next/link";
 import { useApp } from "../AppProvider";
 import { ReplyBadge, ReplyButtons } from "../Replies";
 import { MyAvailability, NoTeams } from "./Overview";
-import { Linkify } from "@/components/Linkify";
+
 import { totalMins } from "@/components/ui";
-import { overall } from "@/lib/idp";
-import { fmtMins, isHighLoad } from "@/lib/load";
-import { addMins, fmtDay, fmtLongDay, fmtLongMon, fmtMon, fmtNum, hhmm, iso, parseD, todayIso, whenLabel, clock } from "@/lib/format";
+
+
+import {addMins, fmtDay, fmtLongMon, fmtMon, fmtNum, iso, todayIso, whenLabel, clock} from "@/lib/format";
 import { timeAgo } from "./Announcements";
 import { STATUS } from "@/lib/constants";
 import { InstallHint } from "./Notifications";
@@ -18,7 +18,7 @@ import { SelfReviewPrompts } from "../idp/SelfReview";
 import { isStaffRole } from "@/lib/permissions";
 import { initials } from "@/lib/format";
 import type { Match, Session } from "@/lib/types";
-import { LineupPitch } from "../squad/LineupPitch";
+
 
 /** Coaches and admins get the pro home; players and parents the calm one. */
 export function Home() {
@@ -329,7 +329,7 @@ function ClubNews() {
 /* ---------------------------------------------------------- Players & parents */
 
 function FamilyHome() {
-  const { data, myPlayers, kidName, goalsOf, repliesFor, squadOf } = useApp();
+  const { data, myPlayers, kidName, goalsOf, squadOf } = useApp();
   const pro = usePro();
   const parent = data.role === "parent";
   const greeting = greet();

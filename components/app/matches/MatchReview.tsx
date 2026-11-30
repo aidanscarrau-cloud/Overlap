@@ -228,11 +228,11 @@ function PlayerRow({ match, row, player, report, open, onToggle }: { match: Matc
       </button>
       {open && (
         <div className="mr-body">
-          <div className="seg" role="tablist" aria-label={`${player.full_name} review`}>
-            <button type="button" role="tab" aria-pressed={view === "log"} onClick={() => setView("log")}>
+          <div className="seg" role="group" aria-label={`${player.full_name} review`}>
+            <button type="button" aria-pressed={view === "log"} onClick={() => setView("log")}>
               Stats & notes
             </button>
-            <button type="button" role="tab" aria-pressed={view === "report"} onClick={() => setView("report")}>
+            <button type="button" aria-pressed={view === "report"} onClick={() => setView("report")}>
               Report{report ? " ✓" : ""}
             </button>
           </div>

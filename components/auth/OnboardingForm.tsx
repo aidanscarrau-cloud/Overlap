@@ -102,7 +102,7 @@ export function OnboardingForm({ code: initialCode, name: initialName, email, ha
               <span>Club logo (optional)</span>
               <label className="logo-pick" style={{ cursor: "pointer" }}>
                 {logoPreview ? (
-                  // eslint-disable-next-line @next/next/no-img-element
+                   
                   <img className="crest-img" src={logoPreview} alt="" style={{ width: 56, height: 56 }} />
                 ) : (
                   <svg aria-hidden="true" style={{ width: 56, height: 56 }}>

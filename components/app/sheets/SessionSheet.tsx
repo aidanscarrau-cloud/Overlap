@@ -8,7 +8,7 @@ import { useApp } from "../AppProvider";
 import { ConfirmButton, ReadOnlyNote, SheetFrame } from "./SheetFrame";
 import { Icon, Shirt, Timeline, totalMins } from "@/components/ui";
 import { CATS, STATUS } from "@/lib/constants";
-import { addMins, errMsg, fmtDay, fmtLongDay, fmtLongMon, fmtMon, fmtNum, hhmm, iso, parseD, todayIso, clock, clockRange } from "@/lib/format";
+import {addMins, errMsg, fmtDay, fmtLongDay, fmtLongMon, fmtMon, fmtNum, hhmm, iso, parseD, todayIso, clockRange} from "@/lib/format";
 import type { Drill, PlanItem } from "@/lib/types";
 import { ReplyButtons, ReplyCounts } from "../Replies";
 import { PlanPeek, PlanThumb, SessionWalk, WalkButton } from "../sessions/PlanPlayer";

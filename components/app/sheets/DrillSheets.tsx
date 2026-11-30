@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import { useApp } from "../AppProvider";
 import { ConfirmButton, SheetFrame } from "./SheetFrame";
 import { DrillDesigner } from "../DrillDesigner";
-import { Diagram, Icon } from "@/components/ui";
+
 import { CATS } from "@/lib/constants";
 import { errMsg, fmtDay, fmtMon, fmtNum, todayIso } from "@/lib/format";
 import type { Category, Diagram as DiagramT } from "@/lib/types";

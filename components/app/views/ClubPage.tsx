@@ -16,7 +16,7 @@ import { SampleDataCard } from "../SampleDataCard";
 import { removeLogoFile, uploadLogo } from "@/lib/logo";
 import { ROLES, ROLES_PLURAL, ROLE_HELP } from "@/lib/constants";
 import { BRAND_PRESETS, DEFAULT_BRAND, brandVars } from "@/lib/brand";
-import { errMsg, initials } from "@/lib/format";
+import {errMsg} from "@/lib/format";
 import type { Invite, Member, Role } from "@/lib/types";
 import {
   CONFIGURABLE_ROLES,
@@ -1263,12 +1263,11 @@ function BrandColours() {
   return (
     <div className="card-b brand-pick" style={{ paddingTop: 0 }}>
       <span className="field-label">Club colours</span>
-      <div className="brand-presets" role="list">
+      <div className="brand-presets" role="group" aria-label="Colour presets">
         {BRAND_PRESETS.map((b) => (
           <button
             key={b.name}
             type="button"
-            role="listitem"
             className="brand-swatch"
             aria-pressed={primary === b.primary && accent === b.accent}
             title={b.name}

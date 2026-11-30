@@ -16,7 +16,6 @@ export function SampleDataCard() {
   const teams = data.teams.filter((t) => SAMPLE_TEAMS.some((s) => s.name === t.name && s.coach_name === t.coach_name));
   const teamIds = new Set(teams.map((t) => t.id));
   const players = data.players.filter((p) => teamIds.has(p.team_id));
-  const sessions = data.sessions.filter((s) => teamIds.has(s.team_id));
   const drillNames = new Set(STARTER_DRILLS.map((d) => d.name));
   const drills = data.drills.filter((d) => drillNames.has(d.name));
   const linkedMembers = data.members.filter((m) => m.player_ids.some((id) => players.some((p) => p.id === id)));

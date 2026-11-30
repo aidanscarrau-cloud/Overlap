@@ -11,7 +11,7 @@ import { usePro } from "../Pro";
 import { PlayerInjuries, InjurySheet } from "../injuries/Injuries";
 import { Icon } from "@/components/ui";
 import { STATUS } from "@/lib/constants";
-import { errMsg, fmtDay, fmtNum, fmtMon, hhmm, todayIso, clock, clockRange } from "@/lib/format";
+import {errMsg, fmtDay, fmtNum, fmtMon, todayIso, clock} from "@/lib/format";
 import { overall } from "@/lib/idp";
 import type { Player, Position, Status } from "@/lib/types";
 import { badgeOf } from "../views/Squad";

@@ -8,7 +8,6 @@ import { useApp } from "../AppProvider";
 import { timeAgo } from "./Announcements";
 import { errMsg } from "@/lib/format";
 import {
-  isIos,
   isStandalone,
   pushState,
   subscribeDevice,

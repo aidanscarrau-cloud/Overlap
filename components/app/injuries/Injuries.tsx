@@ -217,7 +217,7 @@ export function InjurySheet({
                 <button
                   key={s}
                   type="button"
-                  aria-selected={d.side === s}
+                  aria-pressed={d.side === s}
                   onClick={() => set({ side: s })}
                 >
                   {s === "na" ? "Not sure" : s[0].toUpperCase() + s.slice(1)}

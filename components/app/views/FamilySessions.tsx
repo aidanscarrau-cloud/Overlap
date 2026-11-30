@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useApp } from "../AppProvider";
 import { ReplyButtons } from "../Replies";
 import { totalMins } from "@/components/ui";
-import { addMins, fmtDay, fmtLongDay, fmtLongMon, fmtMon, fmtNum, hhmm, todayIso, clock, clockRange } from "@/lib/format";
+import {addMins, fmtDay, fmtLongDay, fmtLongMon, fmtMon, fmtNum, todayIso, clock, clockRange} from "@/lib/format";
 
 /** Players and parents: every session for their teams, with Yes/No right on the page. */
 export function FamilySessions() {

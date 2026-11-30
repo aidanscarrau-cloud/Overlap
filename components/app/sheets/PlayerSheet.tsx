@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useApp } from "../AppProvider";
-import { ConfirmButton, ReadOnlyNote, SheetFrame } from "./SheetFrame";
-import { Shirt } from "@/components/ui";
+import {ConfirmButton, SheetFrame} from "./SheetFrame";
+
 import { LoadCard } from "../Load";
 import { PlayerProfile } from "../squad/PlayerProfile";
 import Link from "next/link";

@@ -8,7 +8,7 @@ import { useApp } from "../AppProvider";
 import { Linkify } from "@/components/Linkify";
 import { pingPush } from "@/lib/push-client";
 import { ROLES } from "@/lib/constants";
-import { errMsg, initials } from "@/lib/format";
+import {errMsg} from "@/lib/format";
 import type { ChatSummary, Role } from "@/lib/types";
 
 type Msg = {
@@ -769,7 +769,7 @@ function Conversation({ chat, onBack, onChanged, onLeft }: { chat: ChatSummary; 
                     {!m.deleted_at && m.image_path && (
                       <button type="button" className="chat-img" onClick={() => urls.get(m.image_path!) && setBig(urls.get(m.image_path!)!)} aria-label={`Open picture from ${m.author_name}`}>
                         {urls.get(m.image_path) ? (
-                          // eslint-disable-next-line @next/next/no-img-element
+                           
                           <img src={urls.get(m.image_path)} alt={`Picture from ${m.author_name}`} width={m.image_w ?? undefined} height={m.image_h ?? undefined} loading="lazy" />
                         ) : (
                           <span className="chat-img-wait" style={{ aspectRatio: `${m.image_w ?? 4} / ${m.image_h ?? 3}` }} />
@@ -855,7 +855,7 @@ function Conversation({ chat, onBack, onChanged, onLeft }: { chat: ChatSummary; 
 
       {big && (
         <div className="chat-lightbox" role="dialog" aria-label="Picture" onClick={() => setBig(null)} onKeyDown={(e) => e.key === "Escape" && setBig(null)}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+          { }
           <img src={big} alt="" />
           <button type="button" className="icon-btn" autoFocus onClick={() => setBig(null)} aria-label="Close">
             ✕
@@ -877,7 +877,7 @@ function Conversation({ chat, onBack, onChanged, onLeft }: { chat: ChatSummary; 
           )}
           {pending && (
             <div className="chat-pending">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
+              { }
               <img src={pending.preview} alt="Picture to send" />
               <span>{pending.ext === "gif" ? "GIF" : "Picture"} ready. Add a message if you like.</span>
               <button type="button" className="icon-btn" onClick={() => setPending(null)} aria-label="Remove picture">

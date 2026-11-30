@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useApp } from "../AppProvider";
 import { DateBox, Icon, Timeline, totalMins } from "@/components/ui";
 import { NoTeams } from "./Overview";
-import { addMins, hhmm, todayIso, weekKey, weekLabel, clock, clockRange } from "@/lib/format";
+import {addMins, todayIso, weekKey, weekLabel, clockRange} from "@/lib/format";
 import type { Session } from "@/lib/types";
 import { ReplyBadge, ReplyCounts } from "../Replies";
 import { FamilySessions } from "./FamilySessions";

@@ -86,7 +86,7 @@ export function TwoStep() {
             <li>In the app, add an account and scan this picture. (Or type the key below.)</li>
             <li>Type the 6-digit code the app shows for Overlap.</li>
           </ol>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+          { }
           <img className="twostep-qr" src={setup.qr} alt="QR code to scan with your authenticator app" />
           <p className="muted twostep-key">
             Key: <code>{setup.secret}</code>

@@ -27,7 +27,7 @@ export function ThemeToggle({ compact }: { compact?: boolean }) {
           ["auto", "Auto"],
         ] as const
       ).map(([k, l]) => (
-        <button key={k} type="button" role="radio" aria-checked={t === k} aria-selected={t === k} onClick={() => pick(k)} title={k === "auto" ? "Match your phone or computer" : undefined}>
+        <button key={k} type="button" role="radio" aria-checked={t === k} onClick={() => pick(k)} title={k === "auto" ? "Match your phone or computer" : undefined}>
           {l}
         </button>
       ))}

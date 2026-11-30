@@ -10,7 +10,7 @@ export function Avatar({ userId, name, className = "av", style }: { userId?: str
   if (url)
     return (
       <span className={`${className} has-img`} style={style} aria-hidden="true">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
+        { }
         <img src={url} alt="" loading="lazy" />
       </span>
     );

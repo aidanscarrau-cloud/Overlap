@@ -212,7 +212,7 @@ export function InsightsPage() {
             <button
               key={r.k}
               type="button"
-              aria-selected={range === r.k}
+              aria-pressed={range === r.k}
               onClick={() => setRange(r.k)}
             >
               {r.l}

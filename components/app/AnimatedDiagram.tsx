@@ -63,7 +63,7 @@ export function plan(d: DiagramT) {
     const to: Pt = [x2, y2];
     const moves: Move[] = [];
     let actor = -1;
-    let receiver = -1;
+    const receiver = -1;
     if (k === "pass") {
       actor = nearest(from, isPlayer);
       const b = ballAt(from);

@@ -572,11 +572,11 @@ export function Tagger({ match, onClose }: { match: Match; onClose: () => void }
         </div>
 
         <aside className="tg-side">
-          <div className="seg" role="tablist" aria-label="Side panel">
-            <button type="button" role="tab" aria-pressed={side === "events"} onClick={() => setSide("events")}>
+          <div className="seg" role="group" aria-label="Side panel">
+            <button type="button" aria-pressed={side === "events"} onClick={() => setSide("events")}>
               Events
             </button>
-            <button type="button" role="tab" aria-pressed={side === "report"} onClick={() => setSide("report")}>
+            <button type="button" aria-pressed={side === "report"} onClick={() => setSide("report")}>
               Match report
             </button>
           </div>

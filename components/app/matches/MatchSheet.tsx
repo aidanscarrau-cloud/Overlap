@@ -10,7 +10,7 @@ import { MatchReviewTab, useMatchReviewAccess } from "./MatchReview";
 import { pingPush } from "@/lib/push-client";
 import { DEFAULT_LENGTH, FORMATIONS, backLine, formationFor } from "@/lib/formations";
 import { HA_LABEL, RESULT_WORD, resultOf } from "@/lib/matches";
-import { errMsg, hhmm, parseD, todayIso, clock, clockRange } from "@/lib/format";
+import {errMsg, hhmm, parseD, todayIso, clock} from "@/lib/format";
 import type { HomeAway, Match, MatchFormat, MatchPlayer, MatchStatus, Player } from "@/lib/types";
 
 const longDate = (d: string) => parseD(d).toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" });
@@ -283,12 +283,12 @@ function SquadPicker({ match }: { match: Match }) {
       const place = new Map<string, number>();
       f.slots.forEach((sl, i) => {
         const p = starters.find((x) => !used.has(x.pid) && x.pos === sl.pos);
-        if (p) (place.set(p.pid, i), used.add(p.pid));
+        if (p) { place.set(p.pid, i); used.add(p.pid); }
       });
       f.slots.forEach((sl, i) => {
         if ([...place.values()].includes(i) || sl.pos === "GK") return;
         const p = starters.find((x) => !used.has(x.pid) && x.pos !== "GK");
-        if (p) (place.set(p.pid, i), used.add(p.pid));
+        if (p) { place.set(p.pid, i); used.add(p.pid); }
       });
       starters.forEach(({ pid }) => next.set(pid, place.has(pid) ? { role: "start", slot: place.get(pid)! } : { role: "bench", slot: null }));
       return next;

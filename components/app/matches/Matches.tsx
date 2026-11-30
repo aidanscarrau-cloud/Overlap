@@ -7,7 +7,7 @@ import { DateBox, Icon } from "@/components/ui";
 import { NoTeams } from "../views/Overview";
 import { ReplyButtons } from "../Replies";
 import { HA_LABEL, RESULT_WORD, playerTotals, resultOf, seasonOf, teamRecord, type PlayerTotals, type Result } from "@/lib/matches";
-import { hhmm, parseD, todayIso, clock, clockRange } from "@/lib/format";
+import {parseD, todayIso, clock} from "@/lib/format";
 import type { Match, Player } from "@/lib/types";
 
 const longDate = (d: string) => parseD(d).toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" });

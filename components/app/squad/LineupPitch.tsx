@@ -27,12 +27,12 @@ function autoFill(format: MatchFormat, formation: string, players: Player[], rat
   const slots = new Map<number, string>();
   f.slots.forEach((s, i) => {
     const p = pool.find((x) => !used.has(x.id) && x.position === s.pos);
-    if (p) (slots.set(i, p.id), used.add(p.id));
+    if (p) { slots.set(i, p.id); used.add(p.id); }
   });
   f.slots.forEach((_, i) => {
     if (slots.has(i)) return;
     const p = pool.find((x) => !used.has(x.id) && x.position !== "GK");
-    if (p) (slots.set(i, p.id), used.add(p.id));
+    if (p) { slots.set(i, p.id); used.add(p.id); }
   });
   return slots;
 }
@@ -161,12 +161,12 @@ export function LineupPitch({
       const slots = new Map<number, string>();
       to.forEach((sl, i) => {
         const p = placed.find((x) => !used.has(x.id) && x.pos === sl.pos);
-        if (p) (slots.set(i, p.id), used.add(p.id));
+        if (p) { slots.set(i, p.id); used.add(p.id); }
       });
       to.forEach((sl, i) => {
         if (slots.has(i) || sl.pos === "GK") return;
         const p = placed.find((x) => !used.has(x.id) && x.pos !== "GK");
-        if (p) (slots.set(i, p.id), used.add(p.id));
+        if (p) { slots.set(i, p.id); used.add(p.id); }
       });
       return { ...d, formation: name, slots };
     });

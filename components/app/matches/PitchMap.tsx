@@ -134,7 +134,7 @@ function Tapper({ job, onDone }: { job: VideoJob; onDone: () => void }) {
       <div className="pm-wrap">
         {img ? (
           <div className="pm-pic">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            { }
             <img ref={ref} src={img} alt="Panorama of the ground from the match video" onClick={tap} draggable={false} />
             {Object.entries(taps).map(([k, [x, y]]) => (
               <span key={k} className={`pm-dot${k === current ? " on" : ""}`} style={{ left: `${(100 * x) / info.width}%`, top: `${(100 * y) / info.height}%` }} title={POINTS.find((p) => p.key === k)?.label} />
@@ -250,7 +250,7 @@ function PitchStats({ job, usColour, themColour, onRedo }: { job: VideoJob; usCo
       </div>
       {check && (
         <figure className="pm-check">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+          { }
           <img src={check} alt="The pitch markings Overlap worked out, drawn on the ground" />
           <figcaption className="muted">The pink lines should sit on your pitch markings. If they don&apos;t, redo the taps.</figcaption>
         </figure>
