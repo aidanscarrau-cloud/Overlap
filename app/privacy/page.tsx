@@ -135,7 +135,7 @@ export default function Privacy() {
         <h2>Where it&apos;s kept and how it&apos;s protected</h2>
         <p>
           Overlap runs on established cloud providers: the database and file storage on Supabase{DATA_REGION ? ` (in ${DATA_REGION})` : ""}, and the website on Vercel. When something goes wrong in the app, an error report goes to Sentry so we can fix it; we remove names, email addresses, cookies and private links from these reports first. Information is sent over encrypted connections, passwords are never stored in
-          plain text, and photos (including profile pictures) are kept in private storage that only the right people can open. Anyone can turn on two-step sign-in, with a code from an authenticator app, and we encourage club admins to.
+          plain text, and photos (including profile pictures) are kept in private storage that only the right people can open. Anyone can turn on two-step sign-in, with a code from an authenticator app, and we encourage club admins to. So the app works with no signal at the ground, your phone keeps a copy of the pages you open (and any register ticks made offline, until they're sent); signing out deletes them.
         </p>
       </section>
 

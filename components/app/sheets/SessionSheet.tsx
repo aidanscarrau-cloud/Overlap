@@ -13,6 +13,7 @@ import type { Drill, PlanItem } from "@/lib/types";
 import { ReplyButtons, ReplyCounts } from "../Replies";
 import { PlanPeek, PlanThumb, SessionWalk, WalkButton } from "../sessions/PlanPlayer";
 import { DrillAdder, PlanSummary, PlanTimeline, SuggestPanel } from "../sessions/PlanEditor";
+import { isOffline, queueRegister } from "@/lib/offline-queue";
 
 type Draft = { id: string | null; team_id: string; date: string; start_time: string; location: string; title: string; focus: string; notes: string; plan: PlanItem[] };
 
@@ -33,7 +34,7 @@ export function seriesDates(first: string, repeat: Repeat, until: string) {
 }
 
 export function SessionSheet({ id, date, copyFrom, tab: startTab }: { id: string | null; date?: string; copyFrom?: string; tab?: "plan" | "attendance" | "notes" }) {
-  const { data, team, drillMap, squad, attendedSet, repliesFor, can, canDo, supabase, refresh, close, toast, open } = useApp();
+  const { data, team, drillMap, squad, attendedSet, repliesFor, can, canDo, supabase, refresh, close, toast, open, patch } = useApp();
   const planTeams = data.teams.filter((t) => canDo("sessions.edit", t.id));
   const existing = id ? data.sessions.find((s) => s.id === id) : null;
   const source = existing ?? (copyFrom ? data.sessions.find((s) => s.id === copyFrom) : null);
@@ -142,9 +143,34 @@ export function SessionSheet({ id, date, copyFrom, tab: startTab }: { id: string
       close();
       refresh();
     } catch (e) {
-      toast(errMsg(e));
+      // No signal at the ground: keep the register on this phone and send it later. (Other changes to the
+      // session need signal, so the sheet stays open with them.)
+      if (isOffline(e) && d.id && canAttend) {
+        const before = attendedSet(d.id);
+        const add = [...att].filter((p) => !before.has(p));
+        const gone = [...before].filter((p) => !att.has(p));
+        if (add.length || gone.length) {
+          queueRegister(d.id, add, gone);
+          patch((x) => ({
+            ...x,
+            attendance: [...x.attendance.filter((a) => !(a.session_id === d.id && gone.includes(a.player_id))), ...add.map((player_id) => ({ session_id: d.id!, player_id }))],
+          }));
+          toast("No signal: register saved on this phone. It'll send when you're back online.");
+          if (!sessionChanged()) close();
+          setBusy(false);
+          return;
+        }
+      }
+      toast(isOffline(e) ? "No signal. Your changes are still here: try again when you're back online." : errMsg(e));
       setBusy(false);
     }
+  }
+
+  /** Did anything other than the register change? */
+  function sessionChanged() {
+    if (!existing) return true;
+    const pick = (x: Record<string, unknown>) => JSON.stringify(["title", "date", "start_time", "location", "focus", "plan", "notes"].map((k) => x[k] ?? ""));
+    return pick(d as unknown as Record<string, unknown>) !== pick(existing as unknown as Record<string, unknown>);
   }
 
   async function remove() {

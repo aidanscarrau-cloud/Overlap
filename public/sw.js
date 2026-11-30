@@ -1,8 +1,79 @@
-// Overlap service worker: shows push notifications and opens the right page when one is tapped.
-// It deliberately caches nothing, so people always see the latest version of the app.
+// Overlap service worker: shows push notifications, opens the right page when one is tapped, and keeps the
+// app usable with no signal at the ground.
+//
+// Offline: pages always come from the network when there's signal (so people see the latest), and a copy of
+// each page is kept on the phone. With no signal, the last copy is shown instead of a blank screen. The
+// app's code files never change once published, so they're kept too. Signing out deletes every copy.
 
-self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+const PAGES = "overlap-pages-v1";
+const STATIC = "overlap-static-v1";
+const OFFLINE = "/offline.html";
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(STATIC).then((c) => c.add(OFFLINE)).catch(() => {}));
+  self.skipWaiting();
+});
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("overlap-") && ![PAGES, STATIC].includes(k)).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+// Pages that must never be kept or served from a copy.
+const NEVER = /^\/(api|auth|login|join|t|reset-password|onboarding)(\/|$)/;
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  // Signing out: forget every saved page on this phone first.
+  if (req.method === "POST" && url.pathname === "/auth/signout") {
+    event.respondWith(caches.delete(PAGES).then(() => fetch(req)));
+    return;
+  }
+  if (req.method !== "GET") return;
+
+  // Published code and fonts never change: use the saved copy when there is one.
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/fonts/")) {
+    event.respondWith(
+      caches.match(req).then(
+        (hit) =>
+          hit ||
+          fetch(req).then((res) => {
+            if (res.ok) {
+              const copy = res.clone();
+              caches.open(STATIC).then((c) => c.put(req, copy));
+            }
+            return res;
+          }),
+      ),
+    );
+    return;
+  }
+
+  // App pages: the network first; with no signal (or after 6 seconds), the last saved copy.
+  if (req.mode === "navigate" && !NEVER.test(url.pathname)) {
+    event.respondWith(fromNetworkElseCopy(req));
+  }
+});
+
+async function fromNetworkElseCopy(req) {
+  const cache = await caches.open(PAGES);
+  try {
+    const res = await Promise.race([fetch(req), new Promise((_, no) => setTimeout(() => no(new Error("slow")), 6000))]);
+    const type = res.headers.get("content-type") || "";
+    if (res.ok && !res.redirected && type.includes("text/html")) cache.put(req, res.clone());
+    return res;
+  } catch {
+    const copy = (await cache.match(req)) || (await cache.match(req.url.split("?")[0], { ignoreSearch: true }));
+    if (copy) return copy;
+    return (await caches.match(OFFLINE)) || new Response("You're offline.", { headers: { "content-type": "text/plain" } });
+  }
+}
 
 self.addEventListener("push", (event) => {
   let data = {};

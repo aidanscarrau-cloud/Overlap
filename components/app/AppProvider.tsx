@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { todayIso } from "@/lib/format";
 import { registerWorker } from "@/lib/push-client";
+import { OfflineBanner } from "./OfflineBanner";
 import { DEFAULT_BRAND, brandVars } from "@/lib/brand";
 import { lastClubCookie } from "@/lib/last-club";
 import type { ClubData, Drill, Match, MatchPlayer, MatchReply, Player, PlayerLoad, Reply, Session, Team } from "@/lib/types";
@@ -261,6 +262,7 @@ export function AppProvider({ data: serverData, initialTeam, children }: { data:
       {/* Coaches and admins get the dense "pro" look; players and parents the "calm" one. */}
       <div className="look-root" data-look="club" data-app="" data-role={isStaffRole(data.role) ? "staff" : "family"} style={(data.club.plan === "lite" ? brandVars(null, null) : brandVars(data.club.brand_primary, data.club.brand_accent)) as React.CSSProperties}>
         <ViewAsBanner />
+        <OfflineBanner />
       {children}
       {toastMsg && (
         <div className="toast" role="status">

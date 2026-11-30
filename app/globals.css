@@ -1594,3 +1594,6 @@ button.pl-slot{cursor:pointer}
 .owner-what{margin:0;padding-left:20px;font-size:14px;display:grid;gap:4px}
 
 .human-check{min-height:65px}
+
+/* ---------- Offline ---------- */
+.offline-bar{position:sticky;top:0;z-index:60;background:#2b2f36;color:#fff;font-size:13.5px;font-weight:500;text-align:center;padding:8px max(16px,env(safe-area-inset-left,0px));padding-top:calc(8px + env(safe-area-inset-top,0px))}
