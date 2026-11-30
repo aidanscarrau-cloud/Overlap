@@ -1592,3 +1592,5 @@ button.pl-slot{cursor:pointer}
 .owner-badge{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;font-size:11px;font-weight:600;background:color-mix(in srgb,var(--brand,#2d5bff) 16%,transparent);color:var(--ink);vertical-align:1px}
 .owner-form{display:grid;gap:12px;max-width:520px}
 .owner-what{margin:0;padding-left:20px;font-size:14px;display:grid;gap:4px}
+
+.human-check{min-height:65px}

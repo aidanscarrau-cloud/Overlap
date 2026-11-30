@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { HumanCheck, humanCheckOn } from "@/components/HumanCheck";
 
 const TOPICS = ["Help using Overlap", "Something isn't working", "Privacy request", "Billing or my club's account", "Something else"];
 
@@ -12,14 +13,17 @@ export function ContactForm({ kind = "demo" }: { kind?: "demo" | "support" }) {
     if (support && /privacy/i.test(window.location.hash + window.location.search)) setF((x) => ({ ...x, topic: "Privacy request" }));
   }, [support]);
   const [state, setState] = useState<{ busy?: boolean; ok?: boolean; err?: string }>({});
+  const [human, setHuman] = useState("");
+  const [humanReset, setHumanReset] = useState(0);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
   async function send(e: React.FormEvent) {
     e.preventDefault();
     setState({ busy: true });
     try {
-      const r = await fetch("/api/contact", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, kind }) });
+      const r = await fetch("/api/contact", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, kind, human }) });
       const j = (await r.json()) as { ok: boolean; error?: string };
       setState(j.ok ? { ok: true } : { err: j.error ?? "Something went wrong. Please try again." });
+      if (!j.ok) setHumanReset((n) => n + 1);
     } catch {
       setState({ err: "Couldn't send. Check your connection and try again." });
     }
@@ -79,7 +83,8 @@ export function ContactForm({ kind = "demo" }: { kind?: "demo" | "support" }) {
           {state.err}
         </p>
       )}
-      <button className="btn primary lp-big" disabled={state.busy}>
+      <HumanCheck onToken={setHuman} resetKey={humanReset} />
+      <button className="btn primary lp-big" disabled={state.busy || (humanCheckOn && !human)}>
         {state.busy ? "Sending…" : support ? "Send message" : "Claim my founding spot"}
       </button>
     </form>

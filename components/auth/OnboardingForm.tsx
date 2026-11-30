@@ -51,9 +51,10 @@ export function OnboardingForm({ code: initialCode, name: initialName, email, ha
         goToClub(data as string);
       } else {
         setBusy("Joining…");
-        const { data, error } = await supabase.rpc("join_club", { invite_code: code.trim(), your_name: name.trim() });
-        if (error) throw error;
-        goToClub(data as string);
+        const r = await fetch("/api/join", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: code.trim(), name: name.trim() }) });
+        const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string; club?: string };
+        if (!j.ok || !j.club) throw new Error(j.error || "Couldn't join. Check the code and try again.");
+        goToClub(j.club);
       }
     } catch (err) {
       setError(errMsg(err));

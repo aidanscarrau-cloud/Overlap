@@ -4,6 +4,7 @@ import { useState } from "react";
 import { brandVars, DEFAULT_BRAND } from "@/lib/brand";
 import { Crest } from "@/components/ui";
 import { dateLine, trialDay, type PublicTrial } from "@/lib/trials";
+import { HumanCheck, humanCheckOn } from "@/components/HumanCheck";
 
 /* Public trial pages: anyone with the link, no account needed. In the club's colours. */
 
@@ -34,6 +35,8 @@ export function TrialSignup({ slug, trial }: { slug: string; trial: PublicTrial 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState(false);
+  const [human, setHuman] = useState("");
+  const [humanReset, setHumanReset] = useState(0);
   const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
   const all = trial.agreements.every((a) => agreed[a]);
 
@@ -46,10 +49,13 @@ export function TrialSignup({ slug, trial }: { slug: string; trial: PublicTrial 
       const r = await fetch("/api/trials/public/submit", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ slug, form: { ...f, positions: [...pos, f.positions].filter(Boolean).join(", "), agreed } }),
+        body: JSON.stringify({ slug, human, form: { ...f, positions: [...pos, f.positions].filter(Boolean).join(", "), agreed } }),
       });
       const j = (await r.json()) as { ok: boolean; error?: string };
-      if (!j.ok) setErr(j.error ?? "Something went wrong. Please try again.");
+      if (!j.ok) {
+        setErr(j.error ?? "Something went wrong. Please try again.");
+        setHumanReset((n) => n + 1); // each check can only be used once
+      }
       else {
         setDone(true);
         window.scrollTo({ top: 0 });
@@ -169,7 +175,8 @@ export function TrialSignup({ slug, trial }: { slug: string; trial: PublicTrial 
               {err}
             </p>
           )}
-          <button className="btn primary tp-send" disabled={busy}>
+          <HumanCheck onToken={setHuman} resetKey={humanReset} />
+          <button className="btn primary tp-send" disabled={busy || (humanCheckOn && !human)}>
             {busy ? "Sending…" : "Sign up for trials"}
           </button>
           <p className="tp-muted tp-privacy">Your details are only shared with {trial.club.name}&apos;s coaches for these trials.</p>

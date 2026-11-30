@@ -2,11 +2,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { sendClubMessage } from "@/lib/email-server";
 import { dateLine, tidyName, type PublicTrial } from "@/lib/trials";
+import { serviceClient } from "@/lib/push-server";
+import { allow, clientIp, humanCheck } from "@/lib/rate-limit";
 
 // Public trial sign-up. The database checks everything (open, agreements, required details);
 // this route then emails the family a confirmation with the trial dates.
 export async function POST(request: NextRequest) {
-  let body: { slug?: string; form?: Record<string, unknown> };
+  let body: { slug?: string; form?: Record<string, unknown>; human?: string };
   try {
     body = await request.json();
   } catch {
@@ -16,8 +18,22 @@ export async function POST(request: NextRequest) {
   const f = body.form ?? {};
   const name = tidyName(String(f.full_name ?? ""));
   const form: Record<string, unknown> = { ...f, full_name: name, parent_name: tidyName(String(f.parent_name ?? "")) };
+  // Spam protection (update 49): limits per connection, per family per trial, and per trial; plus the
+  // "are you human?" check when it's set up.
+  const ip = clientIp(request);
+  if (!(await humanCheck(body.human, ip))) return NextResponse.json({ ok: false, error: "Please complete the \"are you human?\" check, then send again." });
+  const email = String(form.parent_email ?? "").trim().toLowerCase().slice(0, 120);
+  const ok = await allow([
+    { key: `eoi:ip:${ip}`, max: 10, seconds: 3600 },
+    { key: `eoi:family:${slug}:${email}`, max: 3, seconds: 86400 },
+    { key: `eoi:trial:${slug}`, max: 300, seconds: 3600 },
+  ]);
+  if (!ok) return NextResponse.json({ ok: false, error: "Too many sign-ups from here just now. Please try again later, or contact the club." }, { status: 429 });
   const supabase = await createClient();
-  const { error } = await supabase.rpc("submit_trial_eoi", { p_slug: slug, p: form });
+  // Sign-ups go through the server only (update 49); before that update, the public function still works.
+  const db = serviceClient();
+  let { error } = db ? await db.rpc("submit_trial_eoi", { p_slug: slug, p: form }) : await supabase.rpc("submit_trial_eoi", { p_slug: slug, p: form });
+  if (error && db && /permission denied/i.test(error.message)) ({ error } = await supabase.rpc("submit_trial_eoi", { p_slug: slug, p: form }));
   if (error) return NextResponse.json({ ok: false, error: error.message.replace(/^.*?: /, "") });
 
   const { data: t } = await supabase.rpc("trial_public", { p_slug: slug });
