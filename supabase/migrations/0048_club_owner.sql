@@ -44,7 +44,8 @@ create trigger memberships_protect_owner before update or delete on public.membe
 create or replace function public.keep_club_owner() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  if new.owner_id is distinct from old.owner_id and auth.uid() is not null and current_setting('overlap.transfer', true) is distinct from 'on' then
+  -- (Setting the first owner of a new club is fine; changing an existing owner needs the hand-over.)
+  if old.owner_id is not null and new.owner_id is distinct from old.owner_id and auth.uid() is not null and current_setting('overlap.transfer', true) is distinct from 'on' then
     raise exception 'Use "Hand over ownership" on the Club page to change the club owner.';
   end if;
   return new;
