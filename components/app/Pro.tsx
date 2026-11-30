@@ -28,6 +28,14 @@ export function ProBadge() {
 /** Full upgrade screen (used in place of a Pro page or panel on Lite). */
 export function Upgrade({ feature, blurb, compact }: { feature: string; blurb?: string; compact?: boolean }) {
   const { isAdmin, data } = useApp();
+  // Families never see plans or prices: it's the club's decision, not theirs.
+  if (data.role === "parent" || data.role === "player")
+    return compact ? null : (
+      <div className="empty">
+        {feature} isn&apos;t switched on for {data.club.name}.{" "}
+        <Link href="/home">Back to home</Link>
+      </div>
+    );
   return (
     <section className={`upg${compact ? " compact" : ""}`} aria-label={`${feature} is part of Overlap Pro`}>
       <ProBadge />

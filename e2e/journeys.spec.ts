@@ -1,0 +1,123 @@
+import { test, expect } from "@playwright/test";
+import { signIn, state, useClub } from "./helpers";
+
+/* The journeys that matter most. If any of these fail, the push shouldn't go live. */
+
+test.describe.configure({ mode: "serial" });
+
+test("front page and privacy page load, with security headers", async ({ page }) => {
+  const res = await page.goto("/");
+  expect(res?.status()).toBe(200);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const h = res!.headers();
+  expect(h["x-frame-options"]).toBe("DENY");
+  expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
+  expect(h["x-content-type-options"]).toBe("nosniff");
+  await page.goto("/privacy");
+  await expect(page.getByRole("heading", { name: /data breach/i })).toBeVisible();
+});
+
+test("a wrong password is refused, and sign-in links can't send people to other sites", async ({ page }) => {
+  const s = state();
+  await page.goto("/login");
+  await page.fill("#email", s.admin.email);
+  await page.fill("#password", "not-the-password");
+  await page.locator("button.btn.primary[type=submit]").click();
+  await expect(page.getByText(/invalid|incorrect|wrong/i).first()).toBeVisible();
+  // A crafted link: after signing in it must stay on this site.
+  await page.goto("/login?next=" + encodeURIComponent("/\\evil.example.com"));
+  await page.fill("#email", s.admin.email);
+  await page.fill("#password", s.admin.password);
+  await page.locator("button.btn.primary[type=submit]").click();
+  await expect(page).toHaveURL(/\/home/);
+  expect(new URL(page.url()).host).not.toContain("evil");
+});
+
+test("admin: home works and a training session can be planned", async ({ page }) => {
+  const s = state();
+  await signIn(page, s.admin.email, s.admin.password);
+  await useClub(page, s.clubId);
+  await page.goto("/home");
+  await expect(page.getByRole("heading", { name: /Good (morning|afternoon|evening), Alex/ })).toBeVisible();
+  await page.goto("/sessions");
+  await page.getByRole("button", { name: /Plan a session/i }).first().click();
+  const title = `E2E session ${s.run}`;
+  await page.fill("#s-title", title);
+  await page.getByRole("button", { name: "Save session" }).click();
+  await expect(page.getByText(title).first()).toBeVisible();
+});
+
+test("admin: adding a player works (this broke after update 38)", async ({ page }) => {
+  const s = state();
+  await signIn(page, s.admin.email, s.admin.password);
+  await useClub(page, s.clubId);
+  await page.goto("/squad");
+  await page.getByRole("button", { name: "Add player" }).first().click();
+  const name = `Ezra Test ${s.run}`;
+  await page.fill("#p-name", name);
+  await page.getByRole("button", { name: "Save player" }).click();
+  await expect(page.locator(".toast")).not.toContainText(/error|failed|no field/i);
+  await expect(page.getByText(name).first()).toBeVisible();
+});
+
+test("a family accepts a trial offer (this broke after update 38)", async ({ page }) => {
+  const s = state();
+  await page.goto(`/t/offer/${s.offerToken}`);
+  await expect(page.getByRole("heading", { name: new RegExp(`${s.offerPlayer} has been offered`) })).toBeVisible();
+  await page.getByRole("button", { name: "Accept the place" }).click();
+  await expect(page.getByRole("heading", { name: /Welcome to/ })).toBeVisible();
+  await expect(page.getByText(/Invite code/)).toBeVisible();
+});
+
+test("a parent joins with an invite code and says their child is coming", async ({ page }) => {
+  const s = state();
+  await signIn(page, s.parent.email, s.parent.password);
+  await expect(page).toHaveURL(/onboarding/);
+  await page.fill("#invite-code", s.parent.code);
+  await page.getByRole("button", { name: "Join club" }).click();
+  await expect(page).toHaveURL(/\/home/, { timeout: 30_000 });
+  const yes = page.getByRole("button", { name: /Yes/ }).first();
+  if (await yes.count()) {
+    await yes.click();
+    await expect(page.locator(".toast")).toContainText(/coming|Thanks/i);
+  }
+});
+
+test("a parent can chat in the team chat but never sees the coaches' chat or staff pages", async ({ page }) => {
+  const s = state();
+  await signIn(page, s.parent.email, s.parent.password);
+  await useClub(page, s.clubId);
+  await page.goto("/chat");
+  await expect(page.getByText("Coaches & staff")).toHaveCount(0);
+  await page.getByRole("button", { name: /U12 Mixed team/ }).first().click();
+  const msg = `Hello from the test ${s.run}`;
+  await page.getByPlaceholder("Message").fill(msg);
+  await page.getByPlaceholder("Message").press("Enter");
+  await expect(page.getByText(msg).first()).toBeVisible();
+  await page.goto("/analysis");
+  await expect(page.getByText(/for coaching staff|isn.t switched on/i)).toBeVisible();
+  await page.goto("/fitness");
+  await expect(page.getByText(/kept by your coaches|isn.t switched on/i)).toBeVisible();
+  await expect(page.getByText(/\$60 a month/)).toHaveCount(0); // families never see prices
+});
+
+test("the admin sees the parent's message, and owns the club", async ({ page }) => {
+  const s = state();
+  await signIn(page, s.admin.email, s.admin.password);
+  await useClub(page, s.clubId);
+  await page.goto("/chat");
+  await page.getByRole("button", { name: /U12 Mixed team/ }).first().click();
+  await expect(page.getByText(`Hello from the test ${s.run}`).first()).toBeVisible();
+  await page.goto("/club");
+  await expect(page.locator("#owner")).toContainText(/You own/);
+});
+
+test("guessing invite codes is blocked after 10 tries", async ({ page }) => {
+  const s = state();
+  await signIn(page, s.parent.email, s.parent.password);
+  let last = 0;
+  for (let i = 0; i < 11; i++) {
+    last = await page.evaluate(async (i) => (await fetch("/api/join", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: `NOPE${i}` }) })).status, i);
+  }
+  expect(last).toBe(429);
+});

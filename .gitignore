@@ -9,3 +9,11 @@ next-env.d.ts
 
 # TestersAI plugin: keeps a paid licence key here once unlocked; never commit it
 .claude/skills/testersai/.unlock_status.json
+
+# End-to-end tests
+e2e/.state.json
+e2e/report/
+test-results/
+# Supabase local
+supabase/.branches
+supabase/.temp

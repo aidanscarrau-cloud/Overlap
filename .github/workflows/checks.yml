@@ -1,0 +1,78 @@
+# Checks on every push and pull request: code checker, type check, production build, and the end-to-end
+# journeys in a real browser against a fresh local Supabase with every database update (supabase/migrations)
+# applied in order. If anything fails, the commit is marked red on GitHub.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Code checker
+        run: npm run lint
+
+      - name: Type check
+        run: npm run typecheck
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.62.10
+
+      - name: Fresh database with every update applied
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,supavisor,postgres-meta,mailpit
+
+      - name: Point the app at the test database
+        run: |
+          supabase status -o env > /tmp/sb.env
+          . /tmp/sb.env
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "SITE_URL=http://localhost:3000"
+          } >> "$GITHUB_ENV"
+
+      - name: Production build
+        run: npm run build
+
+      - name: Start the app
+        run: |
+          npm run start -- -p 3000 > /tmp/app.log 2>&1 &
+          npx --yes wait-on@8.0.3 -t 120000 http://localhost:3000/login
+
+      - name: Browser
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end journeys
+        run: npx playwright test
+        env:
+          E2E_BASE_URL: http://localhost:3000
+
+      - name: Test report and app log (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            e2e/report
+            test-results
+            /tmp/app.log
+          retention-days: 7
