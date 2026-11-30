@@ -140,6 +140,22 @@ export default function Privacy() {
       </section>
 
       <section>
+        <h2>If something goes wrong (a data breach)</h2>
+        <p>A data breach is when information is seen, changed, lost or taken by someone who shouldn&apos;t have it. If we find or are told about one:</p>
+        <ul>
+          <li>We act straight away to stop it, for example by locking accounts, changing keys and closing the gap.</li>
+          <li>We work out what happened, which clubs and people are affected, and what information was involved.</li>
+          <li>We tell the affected clubs&apos; admins as soon as we can, and within 72 hours of confirming it: what happened, what information, and what we&apos;re doing about it.</li>
+          <li>
+            If it could cause someone serious harm, we tell the people affected (or help their club to) and the Office of the Australian Information Commissioner, following the Notifiable Data Breaches scheme, and say what they can do to protect
+            themselves.
+          </li>
+          <li>Afterwards we fix the cause and keep a record of what happened and what we changed.</li>
+        </ul>
+        <p>If you think your account or your club&apos;s information has been misused, change your password and contact us straight away using the contact form (choose &ldquo;Privacy request&rdquo;).</p>
+      </section>
+
+      <section>
         <h2>How long we keep it, and deleting it</h2>
         <ul>
           <li>Information stays while your club uses Overlap. Club admins can remove players and members at any time.</li>
