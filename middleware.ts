@@ -50,6 +50,18 @@ export async function middleware(request: NextRequest) {
     to.search = next && next.includes("?") ? next.slice(next.indexOf("?")) : "";
     return NextResponse.redirect(to);
   }
+  // Two-step sign-in: signed in with a password, but this account also has an authenticator app and the code
+  // hasn't been entered yet. (The database also refuses club data until it is: update 47.)
+  if (user && user.aal !== "aal2" && !path.startsWith("/login") && !path.startsWith("/auth") && !path.startsWith("/api/") && !PUBLIC_PATHS.some((p) => path.startsWith(p))) {
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+      const verify = request.nextUrl.clone();
+      verify.pathname = "/login/verify";
+      verify.search = "";
+      verify.searchParams.set("next", path + request.nextUrl.search);
+      return NextResponse.redirect(verify);
+    }
+  }
   if (!user && !PUBLIC_PATHS.some((p) => path.startsWith(p))) {
     const login = request.nextUrl.clone();
     login.pathname = "/login";

@@ -3,6 +3,7 @@
 import { ViewAsPicker } from "../ViewAs";
 import { Avatar } from "../Avatar";
 import { removeAvatarFile, uploadAvatar } from "@/lib/avatar";
+import { TwoStep } from "../TwoStep";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -977,6 +978,7 @@ function AccountCard() {
       </div>
       <div className="card-b" style={{ display: "grid", gap: 14 }}>
         <ProfilePicture />
+        <TwoStep />
         <form
           onSubmit={saveName}
           style={{

@@ -1576,3 +1576,14 @@ button.pl-slot{cursor:pointer}
 .tg-autob{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;font-size:10.5px;font-weight:600;letter-spacing:.02em;background:var(--chip,rgba(0,0,0,.07));color:var(--muted);vertical-align:1px}
 
 .chat-adminview{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;font-size:10.5px;font-weight:600;background:var(--chip,rgba(0,0,0,.07));color:var(--muted);vertical-align:1px}
+
+/* ---------- Two-step sign-in ---------- */
+.twostep{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:8px}
+.twostep p{margin:0}
+.twostep-h{display:flex;align-items:center;gap:8px}
+.twostep-pill{font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--chip,rgba(0,0,0,.07));color:var(--muted)}
+.twostep-pill.on{background:color-mix(in srgb,#16a34a 18%,transparent);color:#15803d}
+.twostep-setup{display:grid;gap:10px}
+.twostep-setup ol{margin:0;padding-left:20px;display:grid;gap:4px;font-size:14px}
+.twostep-qr{width:180px;height:180px;background:#fff;padding:8px;border-radius:8px}
+.twostep-key code{word-break:break-all;font-size:13px}
