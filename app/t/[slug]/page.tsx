@@ -11,7 +11,10 @@ async function load(slug: string) {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const t = await load((await params).slug);
-  return { title: t ? `${t.title} · ${t.club.name}` : "Trials", robots: { index: false } };
+  if (!t) return { title: "Trials", robots: { index: false } };
+  const title = `${t.title} · ${t.club.name}`;
+  const description = `Sign up for ${t.club.name} trials${t.team ? ` (${t.team})` : ""}. It takes two minutes.`;
+  return { title: { absolute: title }, description, robots: { index: false }, openGraph: { title, description, siteName: "Overlap", type: "website" }, twitter: { card: "summary_large_image", title, description } };
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {

@@ -30,6 +30,8 @@ const mono = localFont({ src: "./fonts/GeistMono-latin.woff2", weight: "100 900"
 const onest = localFont({ src: "./fonts/Onest-latin.woff2", weight: "100 900", variable: "--font-onest", display: "swap" });
 
 export const metadata: Metadata = {
+  // Full addresses for link previews (WhatsApp, Messages, email).
+  metadataBase: new URL((process.env.SITE_URL || "https://overlap-three-pi.vercel.app").replace(/\/$/, "")),
   title: { default: "Overlap", template: "%s · Overlap" },
   description: "Plan training, manage squads and run your football club.",
   // Home-screen icon and name on iPhones (Android reads the manifest).

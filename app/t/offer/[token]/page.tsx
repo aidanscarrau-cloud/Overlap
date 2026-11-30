@@ -2,7 +2,13 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { OfferResponse, TrialFrame, type PublicOffer } from "@/components/trials/Public";
 
-export const metadata: Metadata = { title: "Trial offer", robots: { index: false } };
+// The preview says who it's from, never the child's name or the result.
+export const metadata: Metadata = {
+  title: "Your trial result",
+  description: "Open to see your trial result and reply.",
+  robots: { index: false },
+  openGraph: { title: "Your trial result", description: "Open to see your trial result and reply.", siteName: "Overlap", type: "website" },
+};
 
 export default async function Page({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { token } = await params;

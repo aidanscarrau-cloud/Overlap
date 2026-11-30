@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { safeNext } from "@/lib/safe-next";
 
 // Pages and files that work without signing in. The daily job checks its own secret.
-const PUBLIC_PATHS = ["/login", "/auth", "/api/cron", "/api/calendar", "/api/match-video/callback", "/api/training/callback", "/t/", "/api/trials/public", "/get-app", "/welcome", "/api/contact", "/help", "/privacy", "/offline.html"];
+const PUBLIC_PATHS = ["/login", "/auth", "/api/cron", "/api/calendar", "/api/match-video/callback", "/api/training/callback", "/t/", "/api/trials/public", "/get-app", "/welcome", "/api/contact", "/help", "/privacy", "/offline.html", "/join/"];
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
