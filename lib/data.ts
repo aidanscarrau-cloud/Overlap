@@ -119,6 +119,7 @@ export async function getClubData(): Promise<ClubData> {
       supabase.from("match_video_jobs").select("id,numbers").eq("club_id", clubId),
       supabase.from("teams").select("id,video_ai").eq("club_id", clubId),
       supabase.from("teams").select("id,training_opt_in").eq("club_id", clubId),
+      supabase.from("clubs").select("owner_id").eq("id", clubId).maybeSingle(),
     ]);
 
   // If we already know which club to show, load it at the same time as the memberships.
@@ -129,7 +130,7 @@ export async function getClubData(): Promise<ClubData> {
   const mine = mems.find((m) => m.club_id === wanted) ?? mems[0];
   const clubId = mine.club_id;
 
-  const [teams, players, drills, sessions, attendance, members, memberTeams, memberPlayers, playerTeams, rolePerms, playerNotes, sessionNotes, announcements, replies, loads, evaluations, goals, goalUpdates, profile, inbox, prefs, matches, matchPlayers, matchReplies, selfReviews, chatAllowed, chats, brand, lineups, fitnessDays, fitnessResults, fitnessBands, injuries, trials, trialDates, trialApplicants, trialAttendance, trialRatings, planRow, avatarRows, reviewRows, reportRows, aiRow, videoRows, videoJobs, scorerRows, numberRows, videoAiRows, trainingRows] =
+  const [teams, players, drills, sessions, attendance, members, memberTeams, memberPlayers, playerTeams, rolePerms, playerNotes, sessionNotes, announcements, replies, loads, evaluations, goals, goalUpdates, profile, inbox, prefs, matches, matchPlayers, matchReplies, selfReviews, chatAllowed, chats, brand, lineups, fitnessDays, fitnessResults, fitnessBands, injuries, trials, trialDates, trialApplicants, trialAttendance, trialRatings, planRow, avatarRows, reviewRows, reportRows, aiRow, videoRows, videoJobs, scorerRows, numberRows, videoAiRows, trainingRows, ownerRow] =
     guessed && mine.club_id === wanted ? guessed : await loadClub(clubId);
   for (const r of [teams, players, drills, sessions, attendance, members, memberTeams, memberPlayers, playerTeams, rolePerms, playerNotes, sessionNotes, announcements, replies, loads, evaluations, goals, goalUpdates]) if (r.error) throw r.error;
 
@@ -190,6 +191,8 @@ export async function getClubData(): Promise<ClubData> {
       ...(brand.error || !brand.data ? {} : (brand.data as { brand_primary: string; brand_accent: string })),
       // Before update 31 there's no plan column: everything stays on, as before.
       plan: planRow.error || !planRow.data ? "pro" : ((planRow.data as { plan: "lite" | "pro" }).plan ?? "pro"),
+      // Before update 48 there's no owner.
+      owner_id: ownerRow.error || !ownerRow.data ? null : ((ownerRow.data as { owner_id: string | null }).owner_id ?? null),
     },
     clubs: mems.map((m) => one(m.clubs)).filter(Boolean) as Club[],
     role: mine.role,

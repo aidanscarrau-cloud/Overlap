@@ -43,6 +43,7 @@ export function ClubPage() {
       </div>
       <div style={{ display: "grid", gap: 16 }}>
         {isAdmin && <ClubSettings />}
+        {isAdmin && <OwnerCard />}
         {isAdmin && <SampleDataCard />}
         {isAdmin && <TeamsCard />}
         {isAdmin && <RolesCard />}
@@ -601,7 +602,7 @@ function MembersCard() {
           <MemberRow
             key={m.id}
             m={m}
-            editable={isAdmin && m.user_id !== data.userId}
+            editable={isAdmin && m.user_id !== data.userId && m.user_id !== data.club.owner_id}
           />
         ))}
       </div>
@@ -703,6 +704,7 @@ function MemberRow({ m, editable }: { m: Member; editable: boolean }) {
           <b style={{ display: "block" }}>
             {m.full_name}
             {isMe && <span className="muted"> (you)</span>}
+            {m.user_id === data.club.owner_id && <span className="owner-badge">Owner</span>}
           </b>
           <span className="muted" style={{ fontSize: 13 }}>
             {summary || ROLES[m.role]}
@@ -886,6 +888,99 @@ function RolesCard() {
             </tbody>
           </table>
         </div>
+      </div>
+    </section>
+  );
+}
+
+/** The club owner, and (for the owner) handing ownership to someone else. */
+function OwnerCard() {
+  const { data, supabase, toast, refresh } = useApp();
+  const ownerId = data.club.owner_id;
+  const owner = data.members.find((m) => m.user_id === ownerId);
+  const iOwn = !!ownerId && ownerId === data.userId;
+  const [open, setOpen] = useState(false);
+  const [to, setTo] = useState("");
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const candidates = data.members
+    .filter((m) => m.user_id !== data.userId && m.role !== "player")
+    .sort((a, b) => (a.role === "admin" ? 0 : 1) - (b.role === "admin" ? 0 : 1) || a.full_name.localeCompare(b.full_name));
+  const pick = candidates.find((m) => m.user_id === to);
+  const ready = !!pick && typed.trim().toLowerCase() === data.club.name.trim().toLowerCase();
+
+  async function transfer(e: React.FormEvent) {
+    e.preventDefault();
+    if (!pick || !ready) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("transfer_club_ownership", { p_club: data.club.id, p_user: pick.user_id });
+    setBusy(false);
+    if (error) return toast(/transfer_club_ownership/.test(error.message) ? "Run update 48 in Supabase first." : errMsg(error));
+    toast(`${pick.full_name} now owns ${data.club.name}`);
+    setOpen(false);
+    refresh();
+  }
+
+  if (data.club.owner_id === undefined) return null;
+  return (
+    <section className="card" id="owner">
+      <div className="card-h">
+        <h2>Club owner</h2>
+      </div>
+      <div className="card-b" style={{ display: "grid", gap: 12 }}>
+        <p style={{ margin: 0 }}>
+          {owner ? (
+            <>
+              <b>{iOwn ? "You" : owner.full_name}</b> {iOwn ? "own" : "owns"} {data.club.name} on Overlap. The owner is always an admin and can&apos;t be removed by anyone else. Only the owner can hand ownership on.
+            </>
+          ) : (
+            "This club doesn't have an owner yet."
+          )}
+        </p>
+        {iOwn && !open && (
+          <div>
+            <button className="btn" type="button" onClick={() => setOpen(true)} disabled={!candidates.length}>
+              Hand over ownership
+            </button>
+            {!candidates.length && <p className="muted" style={{ marginTop: 6 }}>Invite another adult to the club first.</p>}
+          </div>
+        )}
+        {iOwn && open && (
+          <form onSubmit={transfer} className="owner-form">
+            <label className="field">
+              <span>New owner</span>
+              <select className="input" id="new-owner" value={to} onChange={(e) => setTo(e.target.value)}>
+                <option value="">Choose someone…</option>
+                {candidates.map((m) => (
+                  <option key={m.user_id} value={m.user_id}>
+                    {m.full_name} ({ROLES[m.role]})
+                  </option>
+                ))}
+              </select>
+            </label>
+            {pick && (
+              <ul className="owner-what">
+                <li>{pick.full_name} becomes the owner{pick.role === "admin" ? "" : " and a club admin"}.</li>
+                <li>You stay an admin, but {pick.full_name.split(" ")[0]} can change your role or remove you, and only they can hand ownership on.</li>
+                <li>You can&apos;t undo this yourself.</li>
+              </ul>
+            )}
+            <label className="field">
+              <span>
+                Type the club name to confirm: <b>{data.club.name}</b>
+              </span>
+              <input className="input" id="owner-confirm" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+            </label>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <button className="btn danger" type="submit" disabled={!ready || busy}>
+                {busy ? "Handing over…" : "Hand over ownership"}
+              </button>
+              <button className="btn" type="button" onClick={() => setOpen(false)}>
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
       </div>
     </section>
   );
