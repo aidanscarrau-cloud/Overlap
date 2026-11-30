@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { reportError } from "@/lib/report-error";
 import { isStaleBuild, reloadOnce } from "@/lib/chunk-reload";
 
 // Shown instead of a blank "Application error" if a page breaks. After an update it just reloads.
@@ -8,7 +9,8 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
   const stale = isStaleBuild(error?.message ?? "");
   useEffect(() => {
     if (stale) reloadOnce();
-  }, [stale]);
+    else reportError(error);
+  }, [stale, error]);
   return (
     <div style={{ minHeight: "60vh", display: "grid", placeItems: "center", padding: 24, fontFamily: "system-ui, sans-serif", textAlign: "center" }}>
       <div style={{ maxWidth: 420 }}>

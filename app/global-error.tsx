@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { reportError } from "@/lib/report-error";
 import { isStaleBuild, reloadOnce } from "@/lib/chunk-reload";
 
 // Last-resort screen if the whole app fails to load. After an update it just reloads.
@@ -8,7 +9,8 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
   const stale = isStaleBuild(error?.message ?? "");
   useEffect(() => {
     if (stale) reloadOnce();
-  }, [stale]);
+    else reportError(error);
+  }, [stale, error]);
   return (
     <html lang="en">
       <body style={{ margin: 0, minHeight: "100vh", display: "grid", placeItems: "center", fontFamily: "system-ui, sans-serif", textAlign: "center", padding: 24 }}>
