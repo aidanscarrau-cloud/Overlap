@@ -44,6 +44,7 @@ export function ClubPage() {
       <div style={{ display: "grid", gap: 16 }}>
         {isAdmin && <ClubSettings />}
         {isAdmin && <OwnerCard />}
+        {isAdmin && <GroundCard />}
         {isAdmin && <SampleDataCard />}
         {isAdmin && <TeamsCard />}
         {isAdmin && <RolesCard />}
@@ -888,6 +889,74 @@ function RolesCard() {
             </tbody>
           </table>
         </div>
+      </div>
+    </section>
+  );
+}
+
+/** The club's home ground, for the weather forecast on training and match cards. */
+function GroundCard() {
+  const { data, supabase, toast, refresh, patch } = useApp();
+  const [q, setQ] = useState("");
+  const [places, setPlaces] = useState<{ name: string; lat: number; lon: number }[]>([]);
+  const [busy, setBusy] = useState(false);
+  async function search(e: React.FormEvent) {
+    e.preventDefault();
+    if (q.trim().length < 2) return;
+    setBusy(true);
+    const j = (await fetch(`/api/places?q=${encodeURIComponent(q.trim())}`).then((r) => r.json()).catch(() => ({ places: [] }))) as { places: { name: string; lat: number; lon: number }[] };
+    setBusy(false);
+    setPlaces(j.places);
+    if (!j.places.length) toast("Couldn't find that. Try the suburb or town name.");
+  }
+  async function pick(p: { name: string; lat: number; lon: number } | null) {
+    const row = p ? { ground_name: p.name, ground_lat: p.lat, ground_lon: p.lon } : { ground_name: null, ground_lat: null, ground_lon: null };
+    const { error } = await supabase.from("clubs").update(row).eq("id", data.club.id);
+    if (error) return toast(/ground_/.test(error.message) ? "Run update 53 in Supabase first." : errMsg(error));
+    patch((x) => ({ ...x, club: { ...x.club, ...row } }));
+    setPlaces([]);
+    setQ("");
+    toast(p ? "Home ground saved: forecasts will show on training cards" : "Weather turned off");
+    refresh();
+  }
+  if (data.club.ground_lat === undefined) return null;
+  return (
+    <section className="card" id="ground">
+      <div className="card-h">
+        <h2>Weather</h2>
+      </div>
+      <div className="card-b" style={{ display: "grid", gap: 12 }}>
+        <p style={{ margin: 0 }} className="muted">
+          Set your home ground and everyone sees the forecast on training and match cards for the week ahead, with a heads-up when rain or storms are likely. Only the ground&apos;s location is sent to the weather service.
+        </p>
+        {data.club.ground_name && (
+          <p style={{ margin: 0 }}>
+            Home ground: <b>{data.club.ground_name}</b>{" "}
+            <button className="linkbtn" type="button" onClick={() => pick(null)}>
+              Turn off
+            </button>
+          </p>
+        )}
+        <form onSubmit={search} style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-end" }}>
+          <label className="field" style={{ flex: "1 1 240px" }}>
+            <span>{data.club.ground_name ? "Change to" : "Suburb or town of your home ground"}</span>
+            <input className="input" id="ground-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. Morisset" />
+          </label>
+          <button className="btn" type="submit" disabled={busy}>
+            {busy ? "Finding…" : "Find"}
+          </button>
+        </form>
+        {places.length > 0 && (
+          <div className="md-list">
+            {places.map((p) => (
+              <button key={`${p.lat},${p.lon}`} type="button" className="md-row" onClick={() => pick(p)}>
+                <span className="md-row-main">
+                  <b>{p.name}</b>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

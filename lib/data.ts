@@ -120,6 +120,7 @@ export async function getClubData(): Promise<ClubData> {
       supabase.from("teams").select("id,video_ai").eq("club_id", clubId),
       supabase.from("teams").select("id,training_opt_in").eq("club_id", clubId),
       supabase.from("clubs").select("owner_id").eq("id", clubId).maybeSingle(),
+      supabase.from("clubs").select("ground_name,ground_lat,ground_lon").eq("id", clubId).maybeSingle(),
     ]);
 
   // If we already know which club to show, load it at the same time as the memberships.
@@ -130,7 +131,7 @@ export async function getClubData(): Promise<ClubData> {
   const mine = mems.find((m) => m.club_id === wanted) ?? mems[0];
   const clubId = mine.club_id;
 
-  const [teams, players, drills, sessions, attendance, members, memberTeams, memberPlayers, playerTeams, rolePerms, playerNotes, sessionNotes, announcements, replies, loads, evaluations, goals, goalUpdates, profile, inbox, prefs, matches, matchPlayers, matchReplies, selfReviews, chatAllowed, chats, brand, lineups, fitnessDays, fitnessResults, fitnessBands, injuries, trials, trialDates, trialApplicants, trialAttendance, trialRatings, planRow, avatarRows, reviewRows, reportRows, aiRow, videoRows, videoJobs, scorerRows, numberRows, videoAiRows, trainingRows, ownerRow] =
+  const [teams, players, drills, sessions, attendance, members, memberTeams, memberPlayers, playerTeams, rolePerms, playerNotes, sessionNotes, announcements, replies, loads, evaluations, goals, goalUpdates, profile, inbox, prefs, matches, matchPlayers, matchReplies, selfReviews, chatAllowed, chats, brand, lineups, fitnessDays, fitnessResults, fitnessBands, injuries, trials, trialDates, trialApplicants, trialAttendance, trialRatings, planRow, avatarRows, reviewRows, reportRows, aiRow, videoRows, videoJobs, scorerRows, numberRows, videoAiRows, trainingRows, ownerRow, groundRow] =
     guessed && mine.club_id === wanted ? guessed : await loadClub(clubId);
   for (const r of [teams, players, drills, sessions, attendance, members, memberTeams, memberPlayers, playerTeams, rolePerms, playerNotes, sessionNotes, announcements, replies, loads, evaluations, goals, goalUpdates]) if (r.error) throw r.error;
 
@@ -193,6 +194,8 @@ export async function getClubData(): Promise<ClubData> {
       plan: planRow.error || !planRow.data ? "pro" : ((planRow.data as { plan: "lite" | "pro" }).plan ?? "pro"),
       // Before update 48 there's no owner.
       owner_id: ownerRow.error || !ownerRow.data ? null : ((ownerRow.data as { owner_id: string | null }).owner_id ?? null),
+      // Before update 53 there's no home ground (no weather).
+      ...(groundRow.error || !groundRow.data ? {} : (groundRow.data as { ground_name: string | null; ground_lat: number | null; ground_lon: number | null })),
     },
     clubs: mems.map((m) => one(m.clubs)).filter(Boolean) as Club[],
     role: mine.role,

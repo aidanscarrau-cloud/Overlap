@@ -1605,3 +1605,9 @@ button.pl-slot{cursor:pointer}
 
 .ticket-replies{flex-wrap:wrap}
 .ticket-replies .btn.sm{margin-left:auto;white-space:nowrap}
+
+/* ---------- Weather ---------- */
+.weather{margin:6px 0 0;font-size:13.5px;color:var(--muted)}
+.weather.heads-up b{color:var(--ink);font-weight:600}
+.weather.on-dark{color:rgba(255,255,255,.75)}
+.weather.on-dark.heads-up b{color:#fff}

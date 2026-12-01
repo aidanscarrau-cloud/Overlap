@@ -18,6 +18,7 @@ import { isStaffRole } from "@/lib/permissions";
 import { initials } from "@/lib/format";
 import type { Match, Session } from "@/lib/types";
 import { RemindButton } from "../RemindButton";
+import { Weather } from "../Weather";
 
 
 /** Coaches and admins get the pro home; players and parents the calm one. */
@@ -154,6 +155,7 @@ function CoachHome() {
               ? [next.m?.home_away === "home" ? "Home" : next.m?.home_away === "away" ? "Away" : "", next.place, next.m?.meet_time ? `Arrive ${time12(next.m.meet_time)}` : ""].filter(Boolean).join(" · ")
               : [next.s?.title && next.place ? next.s.title : "", next.s && totalMins(next.s) ? `${next.s.plan.length} drills · ${totalMins(next.s)} min` : "No drills planned yet", next.s?.focus ? `Focus: ${next.s.focus}` : ""].filter(Boolean).join(" · ")}
           </p>
+          <Weather date={next.date} time={next.time} className="on-dark" />
           <div className="ticket-replies">
             <Faces names={t.yes.slice(0, 5).map((p) => p.full_name)} extra={t.yes.length - 5} />
             <span>
@@ -399,6 +401,7 @@ function FamilyHome() {
                 ? [e.place, e.m?.meet_time ? `Arrive by ${time12(e.m.meet_time)}` : "", mp ? `${parent ? kidName(p) + " is" : "You're"} in the squad` : ""].filter(Boolean).join(" · ")
                 : [e.place ? e.title : "", e.s && totalMins(e.s) ? `Finishes ${clock(addMins(e.time, totalMins(e.s)))}` : ""].filter(Boolean).join(" · ")}
             </p>
+            <Weather date={e.date} time={e.time} className="on-dark" />
             {e.kind === "session" ? (
               <ReplyButtons sessionId={e.id} playerId={p.id} label={parent ? `Is ${kidName(p)} coming?` : "Are you coming?"} who={parent ? kidName(p) : undefined} />
             ) : (
@@ -433,6 +436,7 @@ function FamilyHome() {
           <p className="md-muted">
             {[nextMatch.venue, nextMatch.meet_time ? `Arrive by ${time12(nextMatch.meet_time)}` : ""].filter(Boolean).join(" · ")}
           </p>
+          <Weather date={nextMatch.date} time={nextMatch.kickoff} />
           {myPlayers
             .filter((p) => p.team_ids.includes(nextMatch.team_id))
             .map((p) => (
@@ -455,6 +459,7 @@ function FamilyHome() {
                   <span className="md-row-main">
                     <b>{s.title || "Training"}</b>
                     <small>{[time12(s.start_time), s.location, teamIds.length > 1 ? tName(s.team_id) : ""].filter(Boolean).join(" · ")}</small>
+                    <Weather date={s.date} time={s.start_time} />
                   </span>
                 </div>
                 {myPlayers
