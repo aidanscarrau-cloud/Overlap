@@ -192,3 +192,24 @@ test("wet weather calls off a day's training and tells families once", async ({ 
   await page.getByRole("button", { name: /Cancel \d+ and tell families/ }).click();
   await expect(page.locator(".toast")).toContainText(/Done\./);
 });
+
+test("volunteer roster: a coach adds jobs and a parent takes one", async ({ browser }) => {
+  const s = state();
+  const coach = await browser.newPage();
+  await signIn(coach, s.admin.email, s.admin.password);
+  await useClub(coach, s.clubId);
+  await coach.context().addCookies([{ name: "overlap-team", value: s.u12Team, url: coach.url() }]);
+  await coach.goto("/roster");
+  await coach.getByRole("button", { name: "Add jobs to games" }).click();
+  await coach.getByRole("button", { name: /^Add to \d+ game/ }).click();
+  await expect(coach.locator(".toast")).toContainText(/Added \d+ jobs?/);
+  await coach.close();
+
+  const parent = await browser.newPage();
+  await signIn(parent, s.parent.email, s.parent.password);
+  await useClub(parent, s.clubId);
+  await parent.goto("/roster");
+  await parent.getByRole("button", { name: "I'll do it" }).first().click();
+  await expect(parent.locator(".toast")).toContainText(/You're on/);
+  await parent.close();
+});

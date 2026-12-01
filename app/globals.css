@@ -1686,3 +1686,30 @@ button.pl-slot:not([data-empty]){cursor:grab}
 .wet-item small{color:var(--muted)}
 .wet-sum{margin:0;font-size:14px;background:var(--accent-soft);color:var(--accent-text);padding:10px 12px;border-radius:12px}
 .md-hello-row{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+
+/* ---------- Volunteer roster ---------- */
+.duty-list{display:grid;gap:8px}
+.duty-row{display:flex;align-items:center;justify-content:space-between;gap:10px 12px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.duty-row.mine{border-color:var(--accent);background:var(--accent-soft)}
+.duty-main{display:grid;gap:2px;min-width:0;flex:1}
+.duty-main small{color:var(--muted);font-size:13px}
+.duty-game{display:grid;gap:8px;margin:0 0 20px}
+.duty-game h2{font-size:18px;margin:0;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.duty-game h2 small{font-family:inherit;font-weight:500;font-size:13.5px;color:var(--muted)}
+.duty-people{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.duty-person{display:inline-flex;align-items:center;gap:4px;background:var(--accent-soft);color:var(--accent-text);border-radius:999px;padding:3px 4px 3px 10px;font-size:13px;font-weight:600}
+.duty-person button{border:0;background:none;color:inherit;cursor:pointer;width:22px;height:22px;border-radius:50%;font-size:11px}
+.duty-person button:hover{background:rgba(0,0,0,.08)}
+.duty-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.duty-acts .input.sm{min-height:32px;padding:4px 8px;font-size:13px;width:auto;max-width:180px}
+.roster-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px}
+.roster-add{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:14px;margin:0 0 20px}
+.roster-add h2{margin:0;font-size:18px}
+.roster-add .chips{margin:4px 0 8px}
+.roster-games{display:grid;gap:6px;margin-top:4px}
+.roster-games label{display:flex;gap:8px;align-items:center;font-size:14.5px;cursor:pointer}
+.roster-games input{width:18px;height:18px;accent-color:var(--accent)}
+.fair{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.fair li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 14px;border-top:1px solid var(--line)}
+.fair li:first-child{border-top:0}
+.fair li small{display:block}

@@ -42,6 +42,7 @@ const PREF_FOR_KIND: Record<string, "sessions" | "announcements" | "reminders" |
   moment: "development",
   season: "development",
   wet: "sessions",
+  duty: "reminders",
   evaluation: "development",
   match_report: "development",
   goal: "development",

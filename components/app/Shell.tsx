@@ -18,6 +18,7 @@ const NAV = [
   { href: "/sessions", label: "Schedule", short: "Schedule", icon: "i-cal" },
   { href: "/squad", label: "Squad", short: "Squad", icon: "i-squad" },
   { href: "/chat", label: "Chat", short: "Chat", icon: "i-chat" },
+  { href: "/roster", label: "Volunteers", short: "Volunteers", icon: "i-people" },
   {
     href: "/development",
     label: "Development",

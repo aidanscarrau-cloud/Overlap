@@ -23,6 +23,7 @@ import { Weather } from "../Weather";
 import { ProudMoments } from "../Moments";
 import { SendWeekButton } from "../SendWeek";
 import { WetWeatherButton } from "../WetWeather";
+import { FamilyDuties } from "../roster/FamilyDuties";
 
 
 /** Coaches and admins get the pro home; players and parents the calm one. */
@@ -442,6 +443,8 @@ function FamilyHome() {
       <InstallHint />
 
       <ProudMoments playerIds={myPlayers.map((p) => p.id)} />
+
+      <FamilyDuties />
 
       {nextMatch && !shownMatch.has(nextMatch.id) && (
         <section className="md-match">
