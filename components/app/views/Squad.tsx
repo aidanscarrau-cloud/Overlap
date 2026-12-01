@@ -9,6 +9,8 @@ import { LineupPitch } from "../squad/LineupPitch";
 import { POS, POSNAME, STATUS } from "@/lib/constants";
 import { InjuryBoard } from "../injuries/Injuries";
 import { ImportPlayers } from "../squad/ImportPlayers";
+import { JoinTracker } from "../squad/JoinTracker";
+import { SeasonCards } from "../squad/SeasonCards";
 import { ProBadge, Upgrade, usePro } from "../Pro";
 import { Modal } from "../fitness/Fitness";
 import { fmtDay, todayIso } from "@/lib/format";
@@ -33,6 +35,7 @@ function SquadPage() {
   const { data, team, squad, playerRate, can, canDo, isAdmin, open, sessionsOf, repliesFor, evaluationsOf } = useApp();
   const [view, setView] = useState<"pitch" | "list">("pitch");
   const [importing, setImporting] = useState(false);
+  const [cards, setCards] = useState(false);
   const pro = usePro();
   const [filter, setFilter] = useState<"all" | "coming" | "noreply" | "out" | "low">("all");
   const [q, setQ] = useState("");
@@ -207,6 +210,9 @@ function SquadPage() {
         </div>
         {canEdit && (
           <div className="sq-head-acts">
+            <button className="btn" onClick={() => setCards(true)}>
+              🏆 Season cards
+            </button>
             <button className="btn sq-import" onClick={() => setImporting(true)}>
               Import players {!pro && <ProBadge />}
             </button>
@@ -225,6 +231,8 @@ function SquadPage() {
             <Upgrade compact feature="Importing players" blurb="Bring every team in from your registration spreadsheet and email each family an invite." />
           </Modal>
         ))}
+      {cards && <SeasonCards team={team} players={all} onClose={() => setCards(false)} />}
+      {(isAdmin || can("invites.create")) && <JoinTracker team={team} players={all} />}
       <div className="seg sq-seg" role="tablist" aria-label="View">
         <button role="tab" aria-selected={view === "pitch"} onClick={() => pickView("pitch")}>
           Pitch

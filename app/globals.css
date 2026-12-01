@@ -1639,3 +1639,38 @@ button.pl-slot:not([data-empty]){cursor:grab}
 .squad-list .drop-hint{justify-content:center;color:var(--accent-text);font-weight:600;font-size:13.5px;background:var(--accent-soft);border-radius:10px;border:0;margin:6px 0}
 .squad-list li[data-dragging]{opacity:.45}
 .squad-list .squad-name{flex:1}
+
+/* ---------- Season recap ---------- */
+.season{background:var(--brand);color:var(--brand-ink);border-radius:20px;padding:18px;display:grid;gap:12px;position:relative;overflow:hidden;border-top:6px solid var(--accent-on-brand);margin:4px 0 18px}
+.season::after{content:"";position:absolute;right:-60px;top:30px;width:180px;height:180px;border-radius:50%;border:18px solid var(--accent-on-brand);opacity:.14;pointer-events:none}
+.season-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.season-kicker{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-on-brand)}
+.season h2{margin:2px 0 0;font-family:var(--display);font-weight:600;font-size:26px;line-height:1.1;color:inherit}
+.season-year{width:auto;min-height:36px;padding:4px 10px;position:relative;z-index:1}
+.season-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;position:relative;z-index:1}
+.season-tile{background:color-mix(in srgb,var(--brand-ink) 9%,transparent);border-radius:14px;padding:10px 12px;display:grid}
+.season-tile b{font-family:var(--display);font-size:34px;line-height:1}
+.season-tile span{font-size:13px;opacity:.8}
+.season-best{margin:0;font-size:14.5px;border-left:4px solid var(--accent-on-brand);padding-left:10px}
+.season-note{margin:0;opacity:.8}
+.season .btn{justify-self:start;position:relative;z-index:1}
+.season-acts{display:grid;gap:4px;justify-items:start}
+
+/* ---------- Who hasn't joined ---------- */
+.join-track{background:var(--surface);border:1px solid var(--line);border-radius:16px;margin:0 0 14px;overflow:hidden}
+.join-head{width:100%;display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 12px;padding:12px 14px;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.join-head:disabled{cursor:default}
+.join-head>span:first-child{display:grid;gap:2px}
+.join-head small{color:var(--muted);font-size:13px}
+.join-bar{grid-column:1/-1;grid-row:2;height:6px;border-radius:6px;background:var(--line);overflow:hidden}
+.join-bar i{display:block;height:100%;background:var(--accent);border-radius:6px}
+.join-head .chev{grid-row:1;grid-column:2;color:var(--muted)}
+.join-list{list-style:none;margin:0;padding:0 14px;border-top:1px solid var(--line)}
+.join-list li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.join-who{display:grid;gap:2px;min-width:0}
+.join-who small{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.join-acts{display:flex;gap:6px}
+.join-email{flex-basis:100%;display:flex;gap:6px}
+.join-email .input{flex:1;min-width:0}
+.join-track>.btn{margin:12px 14px 0}
+.join-note{font-size:12.5px;margin:10px 14px 12px}

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useApp } from "./AppProvider";
 import { timeAgo } from "./views/Announcements";
 import type { Moment } from "@/lib/types";
+import { fileName, shareImages } from "@/lib/share-image";
 
 /* Moments of pride: scored, set one up, player of the match, reached a goal. Each one is a card the family
  * can keep or send to the grandparents. Only the player's own family (and their coaches) can see them. */
@@ -38,29 +39,9 @@ function MomentCard({ m, focused }: { m: Moment; focused: boolean }) {
   const [busy, setBusy] = useState(false);
   async function keep() {
     setBusy(true);
-    try {
-      const res = await fetch(`/api/moments/${m.id}/card`);
-      if (!res.ok) throw new Error();
-      const blob = await res.blob();
-      const file = new File([blob], `${m.headline.replace(/[^\w ]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() || "moment"}.png`, { type: "image/png" });
-      // Phones: the share sheet (save to photos, WhatsApp, Messages). Computers: a download.
-      if (navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: m.headline });
-        } catch (e) {
-          if ((e as Error).name !== "AbortError") throw e;
-        }
-      } else {
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = file.name;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-        toast("Card saved");
-      }
-    } catch {
-      toast("Couldn't make the card. Try again in a moment.");
-    }
+    const r = await shareImages([{ url: `/api/moments/${m.id}/card`, name: fileName(m.headline) }], m.headline);
+    if (r === "saved") toast("Card saved");
+    if (!r) toast("Couldn't make the card. Try again in a moment.");
     setBusy(false);
   }
   return (

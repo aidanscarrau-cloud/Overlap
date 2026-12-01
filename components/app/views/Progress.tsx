@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { SeasonRecap } from "../SeasonRecap";
 import { useApp } from "../AppProvider";
 import { Shirt, totalMins } from "@/components/ui";
 import { AREAS, areaLabel, overall, type Evaluation } from "@/lib/idp";
@@ -159,6 +160,10 @@ export function Progress({ playerId }: { playerId: string }) {
             Print or save PDF
           </button>
         </div>
+      </div>
+
+      <div className="no-print">
+        <SeasonRecap playerId={player.id} />
       </div>
 
       <div className="subtabs no-print" role="tablist" aria-label="Period">

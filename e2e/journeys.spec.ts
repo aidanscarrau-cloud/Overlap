@@ -154,3 +154,18 @@ test("a coach can drag a player onto the pitch and onto the bench", async ({ pag
   await drag((await page.locator(".pl-slot").first().boundingBox())!, (await page.locator(".bench-strip").boundingBox())!);
   await expect(page.locator(".bench-chip")).toHaveCount(1);
 });
+
+test("a coach sees which families haven't joined, and season cards work", async ({ page }) => {
+  const s = state();
+  await signIn(page, s.admin.email, s.admin.password);
+  await useClub(page, s.clubId);
+  await page.context().addCookies([{ name: "overlap-team", value: s.u12Team, url: page.url() }]);
+  await page.goto("/squad");
+  await expect(page.locator("#join")).toContainText(/families? (haven.t|hasn.t) joined|Every family has joined/);
+  await page.getByRole("button", { name: /Season cards/ }).click();
+  await expect(page.getByRole("button", { name: /Send every family their card/ })).toBeVisible();
+  // The season card picture for the parent's child.
+  const res = await page.request.get(`/api/season/${s.childId}/card`);
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toContain("image/png");
+});

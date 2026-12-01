@@ -2,6 +2,7 @@
 
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useApp } from "../AppProvider";
 import { ReplyButtons } from "../Replies";
 import { NoTeams } from "./Overview";
@@ -79,7 +80,8 @@ function DateTile({ date }: { date: string }) {
 /* ---------------------------------------------------------------- Coaches */
 
 function CoachHome() {
-  const { data, team, squad, sessionsOf, matchesOf, canDo, open, repliesFor, matchRepliesFor, squadOf, isAdmin } = useApp();
+  const { data, team, squad, sessionsOf, matchesOf, canDo, can, open, repliesFor, matchRepliesFor, squadOf, isAdmin } = useApp();
+  const router = useRouter();
   if (!team) return <NoTeams isAdmin={isAdmin} />;
   const today = todayIso();
   const weekEnd = iso(new Date(Date.now() + 6 * 864e5));
@@ -103,7 +105,12 @@ function CoachHome() {
   };
 
   const out = sq.filter((p) => p.status !== "available");
+  // Families who haven't joined yet (the Squad page has their invite links).
+  const linkedIds = new Set(data.members.filter((m) => m.role === "parent" || m.role === "player").flatMap((m) => m.player_ids));
+  const notJoined = sq.filter((p) => !linkedIds.has(p.id)).length;
   const needs: { key: string; text: string; sub?: string; act: () => void }[] = [];
+  if (notJoined > 0 && (isAdmin || can("invites.create")))
+    needs.push({ key: "join", text: `${notJoined} ${notJoined === 1 ? "family hasn't" : "families haven't"} joined`, sub: "Share their invite links", act: () => router.push("/squad#join") });
   if (next) {
     const t = tally(next);
     if (t.wait > 0) needs.push({ key: "reply", text: `${t.wait} haven't replied`, sub: `${next.kind === "match" ? next.title : next.title} · ${dayWord(next.date, next.time)}`, act: () => open({ kind: next.kind, id: next.id }) });

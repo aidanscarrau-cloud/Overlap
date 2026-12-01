@@ -15,6 +15,7 @@ export type E2EState = {
   offerToken: string;
   offerPlayer: string;
   u12Team: string;
+  childId: string;
 };
 
 export default async function globalSetup() {
@@ -76,6 +77,7 @@ export default async function globalSetup() {
     offerToken: app.data.offer_token,
     offerPlayer: "Zion",
     u12Team: u12!.id,
+    childId: kid!.id,
   };
   writeFileSync("e2e/.state.json", JSON.stringify(state, null, 1));
 }

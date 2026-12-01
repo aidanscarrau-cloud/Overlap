@@ -1,5 +1,7 @@
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
+import { seasonTiles, type SeasonRecap } from "./og-card-tiles";
+export type { SeasonRecap };
 
 /* The picture shown when an Overlap link is shared in WhatsApp, Messages or email: in the club's colours,
  * with its badge, so parents can see straight away who it's from and what it's for. 1200 x 630. */
@@ -123,6 +125,72 @@ export async function momentCard(o: { headline: string; detail: string; kind: "m
         { name: "Barlow", data: semi, weight: 600, style: "normal" },
       ],
       // Private to the family: never kept by shared caches.
+      headers: { "cache-control": "private, max-age=600" },
+    },
+  );
+}
+
+/** A player's season as a tall picture (1080 x 1350, the shape phones and Instagram show best). */
+export async function seasonCard(r: SeasonRecap, club: { name: string; logo?: string | null; primary?: string | null; accent?: string | null }) {
+  const bg = club.primary && /^#[0-9a-f]{6}$/i.test(club.primary) ? club.primary : "#17181c";
+  const accent = club.accent && /^#[0-9a-f]{6}$/i.test(club.accent) ? club.accent : "#f29130";
+  const light = lum(bg) > 0.45;
+  const ink = light ? "#111318" : "#ffffff";
+  const soft = light ? "rgba(17,19,24,.7)" : "rgba(255,255,255,.75)";
+  const tileBg = light ? "rgba(17,19,24,.06)" : "rgba(255,255,255,.08)";
+  const [condensed, medium, semi, logo] = await Promise.all([font("barlow-condensed-latin-700-normal"), font("barlow-latin-500-normal"), font("barlow-latin-600-normal"), logoData(club.logo)]);
+  const tiles = seasonTiles(r);
+  const name = r.full_name.length > 22 ? r.first_name : r.full_name;
+  return new ImageResponse(
+    (
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: bg, color: ink, fontFamily: "Barlow", padding: "72px 80px", position: "relative" }}>
+        <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 22, background: accent }} />
+        <div style={{ position: "absolute", right: -160, top: 260, width: 560, height: 560, borderRadius: 999, border: `44px solid ${accent}`, opacity: 0.14 }} />
+        <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
+          {logo ? (
+            <img src={logo} width={100} height={100} style={{ objectFit: "contain", borderRadius: 20 }} alt="" />
+          ) : (
+            <div style={{ width: 100, height: 100, borderRadius: 24, background: accent, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Barlow Condensed", fontSize: 56, color: lum(accent) > 0.45 ? "#111318" : "#fff" }}>
+              {(club.name || "O").trim().charAt(0).toUpperCase()}
+            </div>
+          )}
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <div style={{ fontSize: 36, fontWeight: 600 }}>{club.name}</div>
+            {r.team && <div style={{ fontSize: 28, fontWeight: 500, color: soft }}>{r.team}</div>}
+          </div>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 90, gap: 10 }}>
+          <div style={{ fontSize: 36, fontWeight: 600, color: accent, letterSpacing: 4, textTransform: "uppercase" }}>{`🏆 ${r.year} season`}</div>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 26 }}>
+            <div style={{ fontFamily: "Barlow Condensed", fontSize: name.length > 14 ? 118 : 150, lineHeight: 1, letterSpacing: -1 }}>{name}</div>
+            {r.shirt != null && <div style={{ fontFamily: "Barlow Condensed", fontSize: 80, color: accent }}>{`#${r.shirt}`}</div>}
+          </div>
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 24, marginTop: 70 }}>
+          {tiles.map((t) => (
+            <div key={t.label} style={{ display: "flex", flexDirection: "column", width: 448, padding: "26px 32px", borderRadius: 28, background: tileBg }}>
+              <div style={{ fontFamily: "Barlow Condensed", fontSize: 120, lineHeight: 1 }}>{String(t.n)}</div>
+              <div style={{ fontSize: 34, fontWeight: 600, color: soft, marginTop: 4 }}>{t.label}</div>
+            </div>
+          ))}
+        </div>
+        <div style={{ display: "flex", flex: 1 }} />
+        {r.best && (
+          <div style={{ display: "flex", fontSize: 36, fontWeight: 500, lineHeight: 1.3, color: ink, borderLeft: `8px solid ${accent}`, paddingLeft: 26, marginBottom: 36 }}>
+            {`Best moment: ${r.best}`}
+          </div>
+        )}
+        <div style={{ fontSize: 28, fontWeight: 600, color: soft }}>on Overlap</div>
+      </div>
+    ),
+    {
+      width: 1080,
+      height: 1350,
+      fonts: [
+        { name: "Barlow Condensed", data: condensed, weight: 700, style: "normal" },
+        { name: "Barlow", data: medium, weight: 500, style: "normal" },
+        { name: "Barlow", data: semi, weight: 600, style: "normal" },
+      ],
       headers: { "cache-control": "private, max-age=600" },
     },
   );

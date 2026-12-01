@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { mailer, sendClubMessage } from "@/lib/email-server";
 import { welcomeEmail } from "@/lib/trial-emails";
+import { allow } from "@/lib/rate-limit";
 
 // Emails parent invites made by the player import. Runs as the signed-in staff member: they can only send
 // invites the database lets them see (their own club and teams). Small batches keep each request quick.
@@ -11,6 +12,8 @@ export async function POST(request: NextRequest) {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth?.user) return NextResponse.json({ ok: false, error: "Sign in first." }, { status: 401 });
+  // Plenty for importing a whole club (up to 25 emails a request), but stops an account being used to spam.
+  if (!(await allow([{ key: `invite-mail:user:${auth.user.id}`, max: 60, seconds: 3600 }]))) return NextResponse.json({ ok: false, error: "That's a lot of invites in an hour. Try again later." }, { status: 429 });
   if (!mailer()) return NextResponse.json({ ok: false, error: "Email isn't set up on the server yet." });
   let body: { items?: Item[] };
   try {
@@ -51,6 +54,8 @@ export async function POST(request: NextRequest) {
         }),
       );
       sent++;
+      // Remember where it went (update 55), so a reminder can be sent later without retyping it.
+      await supabase.rpc("mark_invite_sent", { p_code: r.code as string, p_email: it.email.trim() });
     } catch {
       failed.push(it.email);
     }
