@@ -9,9 +9,10 @@ import { Pitch } from "./Pitch";
 import { MatchReviewTab, useMatchReviewAccess } from "./MatchReview";
 import { pingPush } from "@/lib/push-client";
 import { useDragPlayers } from "./useDragPlayers";
+import { LiveConsole } from "./Live";
 import { DEFAULT_LENGTH, FORMATIONS, backLine, formationFor } from "@/lib/formations";
 import { HA_LABEL, RESULT_WORD, resultOf } from "@/lib/matches";
-import {errMsg, hhmm, parseD, todayIso, clock} from "@/lib/format";
+import {errMsg, hhmm, isoInDays, parseD, todayIso, clock} from "@/lib/format";
 import type { HomeAway, Match, MatchFormat, MatchPlayer, MatchStatus, Player } from "@/lib/types";
 
 const longDate = (d: string) => parseD(d).toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" });
@@ -42,7 +43,11 @@ export function MatchSheet({ id, date }: { id: string | null; date?: string }) {
 
 function MatchEditor({ match, date }: { match: Match | null; date?: string }) {
   const { data, team, refresh, close } = useApp();
-  const [tab, setTab] = useState<"details" | "squad" | "result" | "review">(match ? (match.status === "played" || match.date < todayIso() ? "result" : "squad") : "details");
+  // On match day (or while it's live) the sheet opens on the live score.
+  const liveDay = !!match && match.status === "scheduled" && match.date <= todayIso() && match.date >= isoInDays(-1);
+  const [tab, setTab] = useState<"details" | "squad" | "result" | "review" | "live">(
+    match ? (match.live_state || (liveDay && match.date === todayIso()) ? "live" : match.status === "played" || match.date < todayIso() ? "result" : "squad") : "details",
+  );
   const teamName = data.teams.find((t) => t.id === (match?.team_id ?? team?.id))?.name ?? "Your team";
   const review = useMatchReviewAccess(match?.team_id ?? team?.id ?? "");
   return (
@@ -51,6 +56,7 @@ function MatchEditor({ match, date }: { match: Match | null; date?: string }) {
         <div className="subtabs" role="tablist">
           {(
             [
+              ...(match.live_state || liveDay || tab === "live" ? ([["live", match.live_state ? "🔴 Live" : "Live score"]] as const) : []),
               ["details", "Details"],
               ["squad", "Squad & line-up"],
               ["result", "Result & stats"],
@@ -63,6 +69,7 @@ function MatchEditor({ match, date }: { match: Match | null; date?: string }) {
           ))}
         </div>
       )}
+      {tab === "live" && match && <LiveConsole m={match} />}
       {tab === "details" && <DetailsForm match={match} date={date} onDone={() => (close(), refresh())} />}
       {tab === "squad" && match && <SquadPicker match={match} />}
       {tab === "result" && match && <ResultForm match={match} />}

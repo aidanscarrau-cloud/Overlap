@@ -51,6 +51,10 @@ export default async function globalSetup() {
   const { data: u12 } = await asAdmin.from("teams").select("id").eq("club_id", clubId).eq("name", "U12 Mixed").single();
   const fx = await asAdmin.from("matches").insert({ club_id: clubId, team_id: u12!.id, opponent: "Drag Test FC", date: new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10), kickoff: "09:00" });
   if (fx.error) throw new Error(`fixture: ${fx.error.message}`);
+  // A game today (club time), for the live score.
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const lv = await asAdmin.from("matches").insert({ club_id: clubId, team_id: u12!.id, opponent: "Live Test FC", date: today, kickoff: "09:00" });
+  if (lv.error) throw new Error(`live fixture: ${lv.error.message}`);
 
   // A parent invite for the first player in the U12s.
   const { data: team } = await asAdmin.from("teams").select("id").eq("club_id", clubId).eq("name", "U12 Mixed").single();

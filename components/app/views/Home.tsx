@@ -25,6 +25,7 @@ import { SendWeekButton } from "../SendWeek";
 import { WetWeatherButton } from "../WetWeather";
 import { FamilyDuties } from "../roster/FamilyDuties";
 import { AwayDates } from "../AwayDates";
+import { LiveScore } from "../matches/Live";
 
 
 /** Coaches and admins get the pro home; players and parents the calm one. */
@@ -170,6 +171,7 @@ function CoachHome() {
               ? [next.m?.home_away === "home" ? "Home" : next.m?.home_away === "away" ? "Away" : "", next.place, next.m?.meet_time ? `Arrive ${time12(next.m.meet_time)}` : ""].filter(Boolean).join(" · ")
               : [next.s?.title && next.place ? next.s.title : "", next.s && totalMins(next.s) ? `${next.s.plan.length} drills · ${totalMins(next.s)} min` : "No drills planned yet", next.s?.focus ? `Focus: ${next.s.focus}` : ""].filter(Boolean).join(" · ")}
           </p>
+          {next.m && next.date === today && <LiveScore m={next.m} />}
           <Weather date={next.date} time={next.time} className="on-dark" />
           <div className="ticket-replies">
             <Faces names={t.yes.slice(0, 5).map((p) => p.full_name)} extra={t.yes.length - 5} />
@@ -422,6 +424,7 @@ function FamilyHome() {
                 ? [e.place, e.m?.meet_time ? `Arrive by ${time12(e.m.meet_time)}` : "", mp ? `${parent ? kidName(p) + " is" : "You're"} in the squad` : ""].filter(Boolean).join(" · ")
                 : [e.place ? e.title : "", e.s && totalMins(e.s) ? `Finishes ${clock(addMins(e.time, totalMins(e.s)))}` : ""].filter(Boolean).join(" · ")}
             </p>
+            {e.m && e.date === today && <LiveScore m={e.m} />}
             <Weather date={e.date} time={e.time} className="on-dark" />
             {e.kind === "session" ? (
               <ReplyButtons sessionId={e.id} playerId={p.id} label={parent ? `Is ${kidName(p)} coming?` : "Are you coming?"} who={parent ? kidName(p) : undefined} />
@@ -463,6 +466,7 @@ function FamilyHome() {
           <p className="md-muted">
             {[nextMatch.venue, nextMatch.meet_time ? `Arrive by ${time12(nextMatch.meet_time)}` : ""].filter(Boolean).join(" · ")}
           </p>
+          {nextMatch.date === today && <LiveScore m={nextMatch} />}
           <Weather date={nextMatch.date} time={nextMatch.kickoff} />
           {myPlayers
             .filter((p) => p.team_ids.includes(nextMatch.team_id))

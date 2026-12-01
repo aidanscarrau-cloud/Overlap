@@ -84,6 +84,8 @@ export type Match = {
   video_url?: string | null;
   /** Player of the match (update 54). */
   potm_player_id?: string | null;
+  /** Being played right now (update 59): "live" or "ht" (half-time). */
+  live_state?: "live" | "ht" | null;
   updated_at: string;
 };
 /** A moment of pride (update 54): a player scored, set one up, was player of the match, or reached a goal. */

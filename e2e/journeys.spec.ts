@@ -182,6 +182,24 @@ test("previewing as a parent shows only what a parent sees (no coaches' chat)", 
   await expect(page.getByText("Coaches & staff")).toHaveCount(0);
 });
 
+test("live score: a coach runs a match from kick-off to full time", async ({ page }) => {
+  const s = state();
+  await signIn(page, s.admin.email, s.admin.password);
+  await useClub(page, s.clubId);
+  await page.context().addCookies([{ name: "overlap-team", value: s.u12Team, url: page.url() }]);
+  await page.goto("/matches");
+  await page.getByText("Live Test FC").first().click();
+  page.on("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: /Start match/ }).click();
+  await expect(page.locator(".live-board")).toContainText("0–0");
+  await page.getByRole("button", { name: /We scored/ }).click();
+  await page.locator(".live-grid .btn").first().click();
+  await page.getByRole("button", { name: "No assist" }).click();
+  await expect(page.locator(".live-board")).toContainText("1–0");
+  await page.getByRole("button", { name: "Full time" }).click();
+  await expect(page.locator(".live-board")).toContainText("FULL TIME");
+});
+
 test("wet weather calls off a day's training and tells families once", async ({ page }) => {
   const s = state();
   await signIn(page, s.admin.email, s.admin.password);
