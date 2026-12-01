@@ -1602,3 +1602,6 @@ button.pl-slot{cursor:pointer}
 .fam-week{display:grid;gap:10px}
 .fam-week-item{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;gap:10px}
 .fam-week-when{display:flex;gap:12px;align-items:center}
+
+.ticket-replies{flex-wrap:wrap}
+.ticket-replies .btn.sm{margin-left:auto;white-space:nowrap}

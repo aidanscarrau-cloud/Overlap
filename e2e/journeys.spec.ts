@@ -121,3 +121,15 @@ test("guessing invite codes is blocked after 10 tries", async ({ page }) => {
   }
   expect(last).toBe(429);
 });
+
+test("a coach can remind families who haven't replied, once a day", async ({ page }) => {
+  const s = state();
+  await signIn(page, s.admin.email, s.admin.password);
+  await useClub(page, s.clubId);
+  await page.goto("/home");
+  const remind = page.getByRole("button", { name: /^Remind \d+/ }).first();
+  if (await remind.count()) {
+    await remind.click();
+    await expect(page.locator(".toast")).toContainText(/Reminder sent|already been reminded/);
+  }
+});

@@ -17,6 +17,7 @@ import { InstallHint } from "./Notifications";
 import { isStaffRole } from "@/lib/permissions";
 import { initials } from "@/lib/format";
 import type { Match, Session } from "@/lib/types";
+import { RemindButton } from "../RemindButton";
 
 
 /** Coaches and admins get the pro home; players and parents the calm one. */
@@ -158,6 +159,7 @@ function CoachHome() {
             <span>
               <b>{t.yes.length} coming</b> · {t.no} can&apos;t · {t.wait} no reply
             </span>
+            {canEdit && next.date >= today && <RemindButton sessionId={next.kind === "session" ? next.id : undefined} matchId={next.kind === "match" ? next.id : undefined} waiting={t.wait} />}
           </div>
           <div className="ticket-actions">
             {next.kind === "session" ? (

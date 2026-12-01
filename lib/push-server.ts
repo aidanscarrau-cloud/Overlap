@@ -2,6 +2,7 @@ import "server-only";
 import webpush from "web-push";
 import { createClient as createSupabase } from "@supabase/supabase-js";
 import { mailer, sendNotificationEmail, type EmailItem } from "./email-server";
+import { replyToken } from "./reply-links";
 
 /**
  * Sends waiting notifications to people's phones and computers, and by email.
@@ -77,6 +78,12 @@ export async function sendPending(siteUrl: string): Promise<Result> {
   if (!pending?.length) return none;
 
   const users = [...new Set(pending.map((p) => p.user_id))];
+  // "Is Leo coming?" notifications get one-tap Yes/No (update 52). Before that update there are none.
+  type Target = { notification_id: string; user_id: string; event_kind: "session" | "match"; event_id: string; player_id: string; first_name: string };
+  const targetsRes = await db.rpc("reply_targets", { p_ids: pending.map((p) => p.id) });
+  const targetsBy = new Map<string, Target[]>();
+  for (const t of (targetsRes.error ? [] : (targetsRes.data ?? [])) as Target[]) targetsBy.set(t.notification_id, [...(targetsBy.get(t.notification_id) ?? []), t]);
+  const linkFor = (t: Target) => replyToken({ user: t.user_id, kind: t.event_kind, event: t.event_id, player: t.player_id, name: t.first_name });
   const [{ data: subs }, { data: prefs }] = await Promise.all([
     db.from("push_subscriptions").select("endpoint,user_id,p256dh,auth").in("user_id", users),
     db.from("notification_prefs").select("user_id,sessions,announcements,reminders,development,messages,email").in("user_id", users),
@@ -93,7 +100,10 @@ export async function sendPending(siteUrl: string): Promise<Result> {
     const wanted = !pref || pref[PREF_FOR_KIND[n.kind] ?? "announcements"] !== false;
     const targets = wanted && push ? (subsBy.get(n.user_id) ?? []) : [];
     if (!targets.length) skipped++;
-    const payload = JSON.stringify({ title: n.title, body: n.body, url: n.url, tag: n.kind + ":" + n.id });
+    // One child to ask about: Yes / No buttons right on the notification (Android, Windows, Mac Chrome).
+    const ts = targetsBy.get(n.id) ?? [];
+    const reply = ts.length === 1 ? { token: linkFor(ts[0]), match: ts[0].event_kind === "match" } : undefined;
+    const payload = JSON.stringify({ title: n.title, body: n.body, url: n.url, tag: n.kind + ":" + n.id, reply });
     await Promise.all(
       targets.map(async (s) => {
         try {
@@ -139,7 +149,17 @@ export async function sendPending(siteUrl: string): Promise<Result> {
                 const c = clubsHere.length === 1 ? clubOf.get(clubsHere[0]) : undefined;
                 return c ? { name: c.name, logo: c.logo_url, primary: c.brand_primary, accent: c.brand_accent } : { name: clubsHere.length > 1 ? "Your clubs" : "Your club" };
               })(),
-              items: items.map((i): EmailItem => ({ title: i.title, body: i.body, url: i.url })),
+              items: items.map(
+                (i): EmailItem => ({
+                  title: i.title,
+                  body: i.body,
+                  url: i.url,
+                  replies: (targetsBy.get(i.id) ?? []).map((t) => {
+                    const tok = linkFor(t);
+                    return { name: t.first_name, match: t.event_kind === "match", yes: `${siteUrl}/reply?t=${tok}&a=yes`, no: `${siteUrl}/reply?t=${tok}&a=no` };
+                  }),
+                }),
+              ),
               siteUrl,
             });
             emailed++;

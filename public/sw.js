@@ -23,7 +23,7 @@ self.addEventListener("activate", (event) => {
 });
 
 // Pages that must never be kept or served from a copy.
-const NEVER = /^\/(api|auth|login|join|t|reset-password|onboarding)(\/|$)/;
+const NEVER = /^\/(api|auth|login|join|t|reset-password|onboarding|reply)(\/|$)/;
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
@@ -83,19 +83,40 @@ self.addEventListener("push", (event) => {
     data = { title: "Overlap", body: event.data ? event.data.text() : "" };
   }
   const title = data.title || "Overlap";
+  // "Is Leo coming?": Yes / No buttons right on the notification (where the phone supports them; on iPhone a
+  // tap opens the app at the right place instead).
+  const reply = data.reply && data.reply.token ? data.reply : null;
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "",
       icon: "/icons/icon-192.png",
       badge: "/icons/badge-96.png",
       tag: data.tag,
-      data: { url: data.url && data.url.startsWith("/") && data.url !== "/" ? data.url : "/home" },
+      actions: reply ? [{ action: "yes", title: "✓ Yes" }, { action: "no", title: "✕ No" }] : [],
+      data: { url: data.url && data.url.startsWith("/") && data.url !== "/" ? data.url : "/home", reply },
     }),
   );
 });
 
+async function quickReply(reply, going, url) {
+  try {
+    const res = await fetch("/api/reply", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ t: reply.token, going }) });
+    const j = await res.json();
+    if (!j.ok) throw new Error(j.error || "failed");
+    await self.registration.showNotification("Reply sent", { body: j.message, icon: "/icons/icon-192.png", badge: "/icons/badge-96.png", tag: "reply-done", data: { url } });
+  } catch {
+    // Couldn't send (no signal, or the link expired): open the app so they can reply there.
+    await self.clients.openWindow(new URL(url, self.location.origin).href);
+  }
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  const d = event.notification.data || {};
+  if ((event.action === "yes" || event.action === "no") && d.reply) {
+    event.waitUntil(quickReply(d.reply, event.action === "yes", d.url || "/home"));
+    return;
+  }
   const url = new URL((event.notification.data && event.notification.data.url) || "/", self.location.origin).href;
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {

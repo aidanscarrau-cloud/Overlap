@@ -40,7 +40,13 @@ const plainName = (s: string) =>
     .trim()
     .slice(0, 80);
 
-export type EmailItem = { title: string; body: string; url: string };
+export type EmailItem = {
+  title: string;
+  body: string;
+  url: string;
+  /** One-tap Yes/No links for each child this is asking about (signed, see lib/reply-links). */
+  replies?: { name: string; match: boolean; yes: string; no: string }[];
+};
 export type EmailClub = {
   name: string;
   logo?: string | null;
@@ -93,6 +99,7 @@ export async function sendNotificationEmail(opts: {
     ...items.flatMap((i) => [
       i.title,
       ...(i.body ? [i.body] : []),
+      ...(i.replies ?? []).flatMap((r) => [`${r.name}: Yes ${r.yes}`, `${r.name}: No ${r.no}`]),
       link(i.url),
       "",
     ]),
@@ -107,6 +114,15 @@ export async function sendNotificationEmail(opts: {
 <td bgcolor="#f6f7f9" style="background:#f6f7f9;border-radius:0 14px 14px 0;padding:14px 16px">
 <div style="font:bold 16px/22px ${font};color:#15171a">${esc(i.title)}</div>
 ${i.body ? `<div style="font:15px/22px ${font};color:#4b5563;margin-top:3px">${esc(i.body)}</div>` : ""}
+${(i.replies ?? [])
+  .map(
+    (r) => `<div style="margin-top:12px">${(i.replies ?? []).length > 1 ? `<div style="font:bold 14px/18px ${font};color:#15171a;margin-bottom:6px">${esc(r.name)}</div>` : ""}<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td bgcolor="#16a34a" style="border-radius:10px"><a href="${esc(r.yes)}" style="display:inline-block;padding:11px 20px;font:bold 15px/18px ${font};color:#ffffff;text-decoration:none;border-radius:10px">&#10003; Yes${(i.replies ?? []).length > 1 ? "" : `, ${esc(r.name)} ${r.match ? "can play" : "is coming"}`}</a></td>
+<td width="8" style="width:8px">&nbsp;</td>
+<td bgcolor="#e5e7eb" style="border-radius:10px"><a href="${esc(r.no)}" style="display:inline-block;padding:11px 20px;font:bold 15px/18px ${font};color:#15171a;text-decoration:none;border-radius:10px">&#10005; No</a></td>
+</tr></table></div>`,
+  )
+  .join("")}
 <a href="${esc(link(i.url))}" style="display:inline-block;margin-top:10px;font:bold 14px/18px ${font};color:${accentText};text-decoration:none">Open in Overlap &rarr;</a>
 </td></tr></table>
 </td></tr>`,
