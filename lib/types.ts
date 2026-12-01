@@ -82,8 +82,12 @@ export type Match = {
   external_ref: string | null;
   /** Link to the match video, e.g. Veo (update 33). Coaching staff only. */
   video_url?: string | null;
+  /** Player of the match (update 54). */
+  potm_player_id?: string | null;
   updated_at: string;
 };
+/** A moment of pride (update 54): a player scored, set one up, was player of the match, or reached a goal. */
+export type Moment = { id: string; player_id: string; kind: "match" | "goal"; match_id: string | null; goal_id: string | null; headline: string; detail: string; created_at: string };
 /** A player in a match squad: line-up position and stats. */
 export type MatchPlayer = {
   match_id: string;
@@ -357,6 +361,7 @@ export type ClubData = {
   trialApplicants: TrialApplicant[];
   trialAttendance: TrialAttendance[];
   trialRatings: TrialRating[];
+  moments: Moment[];
   lineups: TeamLineup[];
   fitnessDays: FitnessDay[];
   fitnessResults: FitnessResult[];

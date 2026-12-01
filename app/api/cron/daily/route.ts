@@ -12,14 +12,13 @@ export async function GET(request: NextRequest) {
   if (!db) return NextResponse.json({ error: "SUPABASE_SERVICE_ROLE_KEY is not set" }, { status: 500 });
   const { data: queued, error } = await db.rpc("queue_reply_reminders");
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  // Sundays (in each club's time zone): "your week" with Yes to all (update 53; skipped before it).
-  const week = await db.rpc("queue_week_summaries", {});
+  // "Your week" is no longer automatic: coaches send it from their home page when there's something on.
   try {
     const pushed = await sendPending(request.nextUrl.origin);
     // Training clips from teams that have agreed to help improve Overlap's analysis.
     const site = (process.env.SITE_URL || request.nextUrl.origin).replace(/\/$/, "");
     const training = await queueTraining(db, site).catch((e) => ({ training: `error: ${(e as Error).message}` }));
-    return NextResponse.json({ queued, week: week.error ? `skipped: ${week.error.message}` : week.data, ...pushed, ...training });
+    return NextResponse.json({ queued, ...pushed, ...training });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });
   }

@@ -441,6 +441,7 @@ function ResultForm({ match }: { match: Match }) {
   const [ours, setOurs] = useState(match.our_score?.toString() ?? "");
   const [theirs, setTheirs] = useState(match.their_score?.toString() ?? "");
   const [report, setReport] = useState(match.report);
+  const [potm, setPotm] = useState(match.potm_player_id ?? "");
   const [busy, setBusy] = useState(false);
   const sorted = useMemo(
     () =>
@@ -496,6 +497,11 @@ function ResultForm({ match }: { match: Match }) {
         .update({ status: "played", our_score: num(ours, 99), their_score: num(theirs, 99), report: report.trim() })
         .eq("id", match.id);
       if (error) throw error;
+      // Player of the match (update 54). Families of anyone who scored, set one up or was picked get a moment.
+      if (potm !== (match.potm_player_id ?? "")) {
+        const res = await supabase.from("matches").update({ potm_player_id: potm || null }).eq("id", match.id);
+        if (res.error && !/potm_player_id/.test(res.error.message)) throw res.error;
+      }
       pingPush();
       toast(match.status === "played" ? "Result updated" : "Result saved. The team has been told.");
       refresh();
@@ -559,6 +565,20 @@ function ResultForm({ match }: { match: Match }) {
         <p className="muted" style={{ margin: 0 }}>
           Pick the squad on the Squad tab to record minutes, goals and assists for each player. You can save just the score now.
         </p>
+      )}
+      {rows.length > 0 && (
+        <label className="field">
+          <span>Player of the match ⭐ (optional)</span>
+          <select className="input" id="m-potm" value={potm} onChange={(e) => setPotm(e.target.value)}>
+            <option value="">Nobody picked</option>
+            {sorted.map((r) => (
+              <option key={r.player_id} value={r.player_id}>
+                {byId.get(r.player_id)?.full_name ?? "Player"}
+              </option>
+            ))}
+          </select>
+          <small className="muted">Their family gets a card to keep, like anyone who scores or sets one up.</small>
+        </label>
       )}
       {ours !== "" && rows.length > 0 && goalSum !== +ours && (
         <p className="series-note">

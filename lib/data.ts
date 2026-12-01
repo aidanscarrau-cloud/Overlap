@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { signAvatars } from "@/lib/avatar";
 import { permsFor, type RolePerm } from "@/lib/permissions";
 import type { Evaluation, Goal, GoalUpdate } from "@/lib/idp";
-import type { AppNotification, ChatSummary, SelfReview, Match, MatchPlayer, MatchReply, NotificationPrefs, Announcement, Attendance, Club, ClubData, Drill, Member, Player, PlayerLoad, Reply, Role, Session, Team, TeamLineup, FitnessDay, FitnessResult, FitnessBand, Injury, Trial, TrialDate, TrialApplicant, TrialAttendance, TrialRating, MatchReview, MatchReport, VideoJob } from "@/lib/types";
+import type { AppNotification, ChatSummary, SelfReview, Match, MatchPlayer, MatchReply, NotificationPrefs, Announcement, Attendance, Club, ClubData, Drill, Member, Player, PlayerLoad, Reply, Role, Session, Team, TeamLineup, FitnessDay, FitnessResult, FitnessBand, Injury, Trial, TrialDate, TrialApplicant, TrialAttendance, TrialRating, MatchReview, MatchReport, VideoJob, Moment } from "@/lib/types";
 
 type MemRow = { id: string; club_id: string; user_id: string; role: Role; clubs: Club | Club[] | null };
 type MemberRow = { id: string; user_id: string; role: Role; profiles: { full_name: string } | { full_name: string }[] | null };
@@ -121,6 +121,8 @@ export async function getClubData(): Promise<ClubData> {
       supabase.from("teams").select("id,training_opt_in").eq("club_id", clubId),
       supabase.from("clubs").select("owner_id").eq("id", clubId).maybeSingle(),
       supabase.from("clubs").select("ground_name,ground_lat,ground_lon").eq("id", clubId).maybeSingle(),
+      supabase.from("moments").select("id,player_id,kind,match_id,goal_id,headline,detail,created_at").eq("club_id", clubId).order("created_at", { ascending: false }).limit(60),
+      supabase.from("matches").select("id,potm_player_id").eq("club_id", clubId).not("potm_player_id", "is", null),
     ]);
 
   // If we already know which club to show, load it at the same time as the memberships.
@@ -131,7 +133,7 @@ export async function getClubData(): Promise<ClubData> {
   const mine = mems.find((m) => m.club_id === wanted) ?? mems[0];
   const clubId = mine.club_id;
 
-  const [teams, players, drills, sessions, attendance, members, memberTeams, memberPlayers, playerTeams, rolePerms, playerNotes, sessionNotes, announcements, replies, loads, evaluations, goals, goalUpdates, profile, inbox, prefs, matches, matchPlayers, matchReplies, selfReviews, chatAllowed, chats, brand, lineups, fitnessDays, fitnessResults, fitnessBands, injuries, trials, trialDates, trialApplicants, trialAttendance, trialRatings, planRow, avatarRows, reviewRows, reportRows, aiRow, videoRows, videoJobs, scorerRows, numberRows, videoAiRows, trainingRows, ownerRow, groundRow] =
+  const [teams, players, drills, sessions, attendance, members, memberTeams, memberPlayers, playerTeams, rolePerms, playerNotes, sessionNotes, announcements, replies, loads, evaluations, goals, goalUpdates, profile, inbox, prefs, matches, matchPlayers, matchReplies, selfReviews, chatAllowed, chats, brand, lineups, fitnessDays, fitnessResults, fitnessBands, injuries, trials, trialDates, trialApplicants, trialAttendance, trialRatings, planRow, avatarRows, reviewRows, reportRows, aiRow, videoRows, videoJobs, scorerRows, numberRows, videoAiRows, trainingRows, ownerRow, groundRow, momentRows, potmRows] =
     guessed && mine.club_id === wanted ? guessed : await loadClub(clubId);
   for (const r of [teams, players, drills, sessions, attendance, members, memberTeams, memberPlayers, playerTeams, rolePerms, playerNotes, sessionNotes, announcements, replies, loads, evaluations, goals, goalUpdates]) if (r.error) throw r.error;
 
@@ -226,7 +228,9 @@ export async function getClubData(): Promise<ClubData> {
     // Before update 0017 these tables don't exist; the rest of the app keeps working.
     matches: (() => {
       const videos = new Map(videoRows.error ? [] : ((videoRows.data ?? []) as { match_id: string; url: string }[]).map((r) => [r.match_id, r.url]));
-      return (matches.error ? [] : ((matches.data ?? []) as Match[])).map((m) => ({ ...m, video_url: videos.get(m.id) ?? null }));
+      // Player of the match arrives with update 54.
+      const potm = new Map(potmRows.error ? [] : ((potmRows.data ?? []) as { id: string; potm_player_id: string }[]).map((r) => [r.id, r.potm_player_id]));
+      return (matches.error ? [] : ((matches.data ?? []) as Match[])).map((m) => ({ ...m, video_url: videos.get(m.id) ?? null, potm_player_id: potm.get(m.id) ?? null }));
     })(),
     matchPlayers: matchPlayers.error ? [] : ((matchPlayers.data ?? []) as MatchPlayer[]),
     matchReplies: matchReplies.error ? [] : ((matchReplies.data ?? []) as MatchReply[]),
@@ -253,5 +257,7 @@ export async function getClubData(): Promise<ClubData> {
     matchReviews: reviewRows.error ? [] : ((reviewRows.data ?? []) as MatchReview[]),
     matchReports: reportRows.error ? [] : ((reportRows.data ?? []) as MatchReport[]),
     trialRatings: trialRatings.error ? [] : ((trialRatings.data ?? []) as TrialRating[]),
+    // Moments of pride (update 54): only the player's family and their coaches get any back.
+    moments: momentRows.error ? [] : ((momentRows.data ?? []) as Moment[]),
   };
 }

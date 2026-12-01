@@ -39,6 +39,7 @@ const PREF_FOR_KIND: Record<string, "sessions" | "announcements" | "reminders" |
   announcement: "announcements",
   reply_reminder: "reminders",
   week: "reminders",
+  moment: "development",
   evaluation: "development",
   match_report: "development",
   goal: "development",
@@ -84,7 +85,7 @@ export async function sendPending(siteUrl: string): Promise<Result> {
   const targetsRes = await db.rpc("reply_targets", { p_ids: pending.map((p) => p.id) });
   const targetsBy = new Map<string, Target[]>();
   for (const t of (targetsRes.error ? [] : (targetsRes.data ?? [])) as Target[]) targetsBy.set(t.notification_id, [...(targetsBy.get(t.notification_id) ?? []), t]);
-  // The Sunday "your week" message: one "Yes to all" for everything not answered yet.
+  // The "your week" message: one "Yes to all" for everything not answered yet.
   const weekLink = (n: Pending) => {
     const monday = n.kind === "week" ? /^week:(\d{4}-\d{2}-\d{2})$/.exec(n.dedupe ?? "")?.[1] : undefined;
     return monday ? weekToken({ user: n.user_id, monday, name: "" }) : null;

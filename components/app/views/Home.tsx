@@ -19,6 +19,8 @@ import { initials } from "@/lib/format";
 import type { Match, Session } from "@/lib/types";
 import { RemindButton } from "../RemindButton";
 import { Weather } from "../Weather";
+import { ProudMoments } from "../Moments";
+import { SendWeekButton } from "../SendWeek";
 
 
 /** Coaches and admins get the pro home; players and parents the calm one. */
@@ -249,6 +251,12 @@ function CoachHome() {
           ) : (
             <p className="md-empty">Nothing else this week.</p>
           )}
+          {canEdit && next && next.date <= weekEnd && (
+            <div className="send-week">
+              <SendWeekButton teamId={team.id} />
+              <small className="muted">Every family gets their next 7 days with a Yes to all button.</small>
+            </div>
+          )}
         </section>
 
         <section className="md-sec">
@@ -421,6 +429,8 @@ function FamilyHome() {
       })}
 
       <InstallHint />
+
+      <ProudMoments playerIds={myPlayers.map((p) => p.id)} />
 
       {nextMatch && !shownMatch.has(nextMatch.id) && (
         <section className="md-match">

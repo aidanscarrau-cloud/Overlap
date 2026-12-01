@@ -1611,3 +1611,14 @@ button.pl-slot{cursor:pointer}
 .weather.heads-up b{color:var(--ink);font-weight:600}
 .weather.on-dark{color:rgba(255,255,255,.75)}
 .weather.on-dark.heads-up b{color:#fff}
+
+/* ---------- Moments of pride ---------- */
+.moments{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.moment{background:var(--brand);color:var(--brand-ink);border-radius:18px;padding:16px 16px 14px;display:grid;gap:6px;position:relative;overflow:hidden;border-top:5px solid var(--accent-on-brand)}
+.moment::after{content:"";position:absolute;right:-40px;bottom:-40px;width:120px;height:120px;border-radius:50%;border:14px solid var(--accent-on-brand);opacity:.16;pointer-events:none}
+.moment-kicker{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-on-brand)}
+.moment-head{font-family:var(--display);font-weight:600;font-size:24px;line-height:1.1}
+.moment-detail{font-size:13.5px;opacity:.8}
+.moment .btn{justify-self:start;margin-top:6px;position:relative;z-index:1}
+.moment.focused{box-shadow:0 0 0 3px var(--accent)}
+.send-week{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:12px}

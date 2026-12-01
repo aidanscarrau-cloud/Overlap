@@ -80,3 +80,50 @@ export async function ogCard(o: { kicker: string; title: string; sub?: string; c
     },
   );
 }
+
+/** A moment of pride, as a square picture families can keep or post: big headline, the match or goal, club colours. */
+export async function momentCard(o: { headline: string; detail: string; kind: "match" | "goal"; club: string; logo?: string | null; primary?: string | null; accent?: string | null }) {
+  const bg = o.primary && /^#[0-9a-f]{6}$/i.test(o.primary) ? o.primary : "#17181c";
+  const accent = o.accent && /^#[0-9a-f]{6}$/i.test(o.accent) ? o.accent : "#f29130";
+  const light = lum(bg) > 0.45;
+  const ink = light ? "#111318" : "#ffffff";
+  const soft = light ? "rgba(17,19,24,.72)" : "rgba(255,255,255,.78)";
+  const [condensed, medium, semi, logo] = await Promise.all([font("barlow-condensed-latin-700-normal"), font("barlow-latin-500-normal"), font("barlow-latin-600-normal"), logoData(o.logo)]);
+  const head = o.headline.length > 90 ? o.headline.slice(0, 88) + "…" : o.headline;
+  const size = head.length > 48 ? 100 : head.length > 30 ? 120 : 140;
+  return new ImageResponse(
+    (
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: bg, color: ink, fontFamily: "Barlow", padding: "80px 84px", position: "relative" }}>
+        <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 22, background: accent }} />
+        <div style={{ position: "absolute", right: -120, bottom: -120, width: 520, height: 520, borderRadius: 999, border: `40px solid ${accent}`, opacity: 0.16 }} />
+        <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
+          {logo ? (
+            <img src={logo} width={104} height={104} style={{ objectFit: "contain", borderRadius: 20 }} alt="" />
+          ) : (
+            <div style={{ width: 104, height: 104, borderRadius: 24, background: accent, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Barlow Condensed", fontSize: 58, color: lum(accent) > 0.45 ? "#111318" : "#fff" }}>
+              {(o.club || "O").trim().charAt(0).toUpperCase()}
+            </div>
+          )}
+          <div style={{ fontSize: 38, fontWeight: 600 }}>{o.club}</div>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center", gap: 28 }}>
+          <div style={{ fontSize: 34, fontWeight: 600, color: accent, letterSpacing: 3, textTransform: "uppercase" }}>{o.kind === "goal" ? "⭐ Goal reached" : "⭐ Proud moment"}</div>
+          <div style={{ fontFamily: "Barlow Condensed", fontSize: size, lineHeight: 1, letterSpacing: -1 }}>{head}</div>
+          {o.detail && <div style={{ fontSize: 42, fontWeight: 500, color: soft, lineHeight: 1.25 }}>{o.detail}</div>}
+        </div>
+        <div style={{ fontSize: 28, fontWeight: 600, color: soft }}>on Overlap</div>
+      </div>
+    ),
+    {
+      width: 1080,
+      height: 1080,
+      fonts: [
+        { name: "Barlow Condensed", data: condensed, weight: 700, style: "normal" },
+        { name: "Barlow", data: medium, weight: 500, style: "normal" },
+        { name: "Barlow", data: semi, weight: 600, style: "normal" },
+      ],
+      // Private to the family: never kept by shared caches.
+      headers: { "cache-control": "private, max-age=600" },
+    },
+  );
+}
