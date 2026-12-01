@@ -22,6 +22,7 @@ import { RemindButton } from "../RemindButton";
 import { Weather } from "../Weather";
 import { ProudMoments } from "../Moments";
 import { SendWeekButton } from "../SendWeek";
+import { WetWeatherButton } from "../WetWeather";
 
 
 /** Coaches and admins get the pro home; players and parents the calm one. */
@@ -139,12 +140,15 @@ function CoachHome() {
 
   return (
     <div className="md-home">
-      <header className="md-hello">
-        <span className="eyebrow">{fmtDay(today)} {fmtNum(today)} {fmtLongMon(today)}</span>
-        <h1>
-          {greet()}
-          {first ? `, ${first}` : ""}
-        </h1>
+      <header className="md-hello md-hello-row">
+        <div>
+          <span className="eyebrow">{fmtDay(today)} {fmtNum(today)} {fmtLongMon(today)}</span>
+          <h1>
+            {greet()}
+            {first ? `, ${first}` : ""}
+          </h1>
+        </div>
+        <WetWeatherButton className="btn sm" />
       </header>
 
       {next && t ? (

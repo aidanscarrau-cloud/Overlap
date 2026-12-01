@@ -2,6 +2,7 @@
 
 import { Empty } from "../Empty";
 import { useState } from "react";
+import { WetWeatherButton } from "../WetWeather";
 import { useApp } from "../AppProvider";
 import { DateBox, Icon, Timeline, totalMins } from "@/components/ui";
 import { NoTeams } from "./Overview";
@@ -47,6 +48,7 @@ function TeamSessions() {
         </div>
         <div className="phead-actions">
           <CalendarSync />
+          <WetWeatherButton />
           {canEdit && (
             <button className="btn primary" onClick={() => open({ kind: "session", id: null })}>
               <Icon id="i-plus" />

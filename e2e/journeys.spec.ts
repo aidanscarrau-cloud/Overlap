@@ -169,3 +169,26 @@ test("a coach sees which families haven't joined, and season cards work", async 
   expect(res.status()).toBe(200);
   expect(res.headers()["content-type"]).toContain("image/png");
 });
+
+test("previewing as a parent shows only what a parent sees (no coaches' chat)", async ({ page }) => {
+  const s = state();
+  await signIn(page, s.admin.email, s.admin.password);
+  await useClub(page, s.clubId);
+  await page.goto("/chat");
+  await expect(page.getByText("Coaches & staff").first()).toBeVisible();
+  await page.evaluate((pid) => sessionStorage.setItem("overlap-view-as", JSON.stringify({ role: "parent", playerId: pid })), s.childId);
+  await page.goto("/chat");
+  await expect(page.getByText(/Previewing/)).toBeVisible();
+  await expect(page.getByText("Coaches & staff")).toHaveCount(0);
+});
+
+test("wet weather calls off a day's training and tells families once", async ({ page }) => {
+  const s = state();
+  await signIn(page, s.admin.email, s.admin.password);
+  await useClub(page, s.clubId);
+  await page.goto("/sessions");
+  await page.getByRole("button", { name: /Wet weather/ }).first().click();
+  page.on("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: /Cancel \d+ and tell families/ }).click();
+  await expect(page.locator(".toast")).toContainText(/Done\./);
+});

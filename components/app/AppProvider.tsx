@@ -120,6 +120,13 @@ export function AppProvider({ data: serverData, initialTeam, children }: { data:
       perms: permsFor(viewAs.role, realData.rolePerms),
       myTeamIds: teamIds,
       me: { ...realData.me, role: viewAs.role, player_ids: family && player ? [player.id] : [], team_ids: family ? [] : teamIds },
+      // Only the chats this role would actually be in. An admin can read every chat, but a parent never sees
+      // the coaches' chat or other teams' chats, and the admin's own direct and group chats aren't theirs.
+      chats: realData.chats
+        .filter((c) => (c.kind === "staff" ? !family : c.kind === "team" ? !!c.team_id && teamIds.includes(c.team_id) : false))
+        .map((c) => ({ ...c, unread: 0, member: true })),
+      // The admin's own notifications aren't what this person would see.
+      notifications: [],
       // Their real name if they've joined, so greetings read right.
       myName:
         family && player

@@ -1674,3 +1674,15 @@ button.pl-slot:not([data-empty]){cursor:grab}
 .join-email .input{flex:1;min-width:0}
 .join-track>.btn{margin:12px 14px 0}
 .join-note{font-size:12.5px;margin:10px 14px 12px}
+
+/* ---------- Wet weather ---------- */
+.wet{display:grid;gap:14px}
+.wet-ground{border:1px solid var(--line);border-radius:14px;padding:6px 12px 10px;margin:0;display:grid;gap:2px}
+.wet-ground legend{padding:0 6px;font-size:15px}
+.wet-ground legend label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.wet-item{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);cursor:pointer;font-size:14.5px}
+.wet-item:first-of-type{border-top:0}
+.wet-item input,.wet-ground legend input{width:18px;height:18px;margin-top:2px;accent-color:var(--accent)}
+.wet-item small{color:var(--muted)}
+.wet-sum{margin:0;font-size:14px;background:var(--accent-soft);color:var(--accent-text);padding:10px 12px;border-radius:12px}
+.md-hello-row{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
