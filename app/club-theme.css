@@ -2305,3 +2305,9 @@ html { -webkit-text-size-adjust: 100%; }
 [data-look="club"] .va-entry { display: flex; align-items: center; gap: 8px; }
 [data-look="club"] .more-va { width: 100%; justify-content: center; }
 [data-look="club"] .side-va { margin-top: 6px; border: 1px solid rgba(255, 255, 255, 0.25); background: transparent; color: var(--on-navy); border-radius: 8px; padding: 5px 8px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; width: 100%; }
+
+/* Squad picker: Start / Bench / Out on one line, with the chosen one clearly marked. */
+[data-look="club"] .squad-list .seg { grid-template-columns: repeat(3, auto); flex-shrink: 0; padding: 3px; gap: 2px; border-radius: 12px; }
+[data-look="club"] .squad-list .seg button { padding: 7px 10px; font-size: 13.5px; }
+[data-look="club"] .squad-list .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+[data-look="club"] .squad-list li:has(.seg button:first-child[aria-pressed="true"]) .seg button:first-child[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }

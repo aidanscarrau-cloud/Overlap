@@ -133,3 +133,24 @@ test("a coach can remind families who haven't replied, once a day", async ({ pag
     await expect(page.locator(".toast")).toContainText(/Reminder sent|already been reminded/);
   }
 });
+
+test("a coach can drag a player onto the pitch and onto the bench", async ({ page }) => {
+  const s = state();
+  await signIn(page, s.admin.email, s.admin.password);
+  await useClub(page, s.clubId);
+  await page.context().addCookies([{ name: "overlap-team", value: s.u12Team, url: page.url() }]);
+  await page.goto("/matches");
+  await page.getByText("Drag Test FC").first().click();
+  await page.getByRole("tab", { name: /Squad/ }).click();
+  const grip = page.locator(".drag-grip").first();
+  const drag = async (from: { x: number; y: number; width: number; height: number }, to: { x: number; y: number; width: number; height: number }) => {
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 10 });
+    await page.mouse.up();
+  };
+  await drag((await grip.boundingBox())!, (await page.locator(".pl-slot").first().boundingBox())!);
+  await expect(page.locator(".pl-slot").first()).not.toHaveAttribute("data-empty", "true");
+  await drag((await page.locator(".pl-slot").first().boundingBox())!, (await page.locator(".bench-strip").boundingBox())!);
+  await expect(page.locator(".bench-chip")).toHaveCount(1);
+});

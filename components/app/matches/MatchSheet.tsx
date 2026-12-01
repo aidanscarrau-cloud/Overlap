@@ -8,6 +8,7 @@ import { ReplyButtons } from "../Replies";
 import { Pitch } from "./Pitch";
 import { MatchReviewTab, useMatchReviewAccess } from "./MatchReview";
 import { pingPush } from "@/lib/push-client";
+import { useDragPlayers } from "./useDragPlayers";
 import { DEFAULT_LENGTH, FORMATIONS, backLine, formationFor } from "@/lib/formations";
 import { HA_LABEL, RESULT_WORD, resultOf } from "@/lib/matches";
 import {errMsg, hhmm, parseD, todayIso, clock} from "@/lib/format";
@@ -271,6 +272,25 @@ function SquadPicker({ match }: { match: Match }) {
     });
     setSelected(null);
   }
+  // Dragging: onto a spot (swaps with whoever is there), onto the bench, or back onto the list (out).
+  function dropPlayer(pid: string, target: string) {
+    setSelected(null);
+    if (target === "bench" || target === "out") return setRole(pid, target);
+    const slot = Number(target.replace("slot:", ""));
+    if (!Number.isInteger(slot)) return;
+    setPicks((prev) => {
+      const next = new Map(prev);
+      const mine = next.get(pid);
+      const occ = [...next.entries()].find(([, v]) => v.role === "start" && v.slot === slot)?.[0];
+      if (occ && occ !== pid) next.set(occ, mine?.role === "start" && mine.slot !== null ? { role: "start", slot: mine.slot } : { role: "bench", slot: null });
+      next.set(pid, { role: "start", slot });
+      return next;
+    });
+  }
+  const { drag, handle, wasDrag } = useDragPlayers(dropPlayer);
+  const benchPlayers = [...picks.entries()].filter(([, v]) => v.role === "bench").map(([pid]) => byId.get(pid)).filter((p): p is Player => !!p);
+  const short = (p: Player) => `${p.shirt_number ?? ""} ${p.full_name.split(" ")[0]}`.trim();
+
   function changeFormation(name: string) {
     const f = formationFor("11", name);
     const from = formation.slots;
@@ -331,7 +351,12 @@ function SquadPicker({ match }: { match: Match }) {
   };
 
   return (
-    <div className="squad-pick">
+    <div className="squad-pick" data-dragging={drag ? "" : undefined}>
+      {drag && (
+        <div className="drag-ghost" style={{ left: drag.x, top: drag.y }} aria-hidden="true">
+          {drag.label}
+        </div>
+      )}
       <p className="muted" style={{ margin: 0, fontSize: 14 }}>
         {longDate(match.date)}, {clock(match.kickoff)} · {yes} available, {no} can&apos;t play, {teamPlayers.length - yes - no} haven&apos;t replied
       </p>
@@ -353,23 +378,56 @@ function SquadPicker({ match }: { match: Match }) {
               ))}
             </select>
           </label>
-          {pro ? <Pitch formation={formation} bySlot={bySlot} selected={selected} onPick={pickSlot} /> : <Upgrade compact feature="Line-ups" blurb="Place your squad on the pitch and share the line-up with families." />}
+          {pro ? (
+            <>
+              <Pitch
+                formation={formation}
+                bySlot={bySlot}
+                selected={selected}
+                onPick={(i) => !wasDrag() && pickSlot(i)}
+                over={drag?.over}
+                slotProps={(_, p) => (p ? handle(p.id, short(p)) : {})}
+              />
+              <div className="bench-strip" data-drop="bench" data-over={drag?.over === "bench" || undefined}>
+                <span className="bench-label">Bench</span>
+                {benchPlayers.length ? (
+                  benchPlayers.map((p) => (
+                    <span key={p.id} className="bench-chip" {...handle(p.id, short(p))}>
+                      {short(p)}
+                    </span>
+                  ))
+                ) : (
+                  <span className="muted">{drag ? "Drop here for the bench" : "Drag players here"}</span>
+                )}
+              </div>
+            </>
+          ) : (
+            <Upgrade compact feature="Line-ups" blurb="Place your squad on the pitch and share the line-up with families." />
+          )}
           <p className="muted" style={{ margin: 0, fontSize: 13 }}>
             {selected !== null
               ? `Choose a player for ${formation.slots[selected].pos}, or tap another spot to swap them.`
-              : "Tap Start next to a player to fill the next spot. Tap a spot first to choose who goes there."}
+              : pro
+                ? "Drag players onto the pitch, between spots to swap, onto the bench, or back to the list to leave them out. Tapping works too."
+                : "Tap Start or Bench next to each player."}
           </p>
         </div>
         <div style={{ display: "grid", gap: 6, alignContent: "start", minWidth: 0 }}>
           <div className="squad-count">
             <b>{starters}</b> of {formation.slots.length} starting · <b>{bench}</b> on the bench
           </div>
-          <ul className="squad-list">
+          <ul className="squad-list" data-drop="out" data-over={drag?.over === "out" || undefined}>
+            {drag && picks.has(drag.pid) && <li className="drop-hint">Drop here to leave {drag.label.replace(/^\d+ /, "")} out</li>}
             {list.map((p) => {
               const v = picks.get(p.id);
               return (
-                <li key={p.id}>
+                <li key={p.id} data-dragging={drag?.pid === p.id || undefined}>
                   <span className="squad-name">
+                    {pro && (
+                      <span className="drag-grip" aria-hidden="true" title="Drag onto the pitch or bench" {...handle(p.id, short(p))}>
+                        ⠿
+                      </span>
+                    )}
                     <span className="tnum muted">{p.shirt_number ?? "–"}</span>
                     <span style={{ minWidth: 0 }}>
                       <b>{p.full_name}</b>

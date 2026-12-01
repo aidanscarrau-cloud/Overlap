@@ -14,6 +14,7 @@ export type E2EState = {
   parent: { email: string; password: string; name: string; code: string; child: string };
   offerToken: string;
   offerPlayer: string;
+  u12Team: string;
 };
 
 export default async function globalSetup() {
@@ -43,6 +44,12 @@ export default async function globalSetup() {
   const clubId = club.data as string;
   await admin.from("app_settings").update({ allow_new_clubs: false }).eq("id", 1);
   await addSampleData(asAdmin, clubId);
+  // Pro, so line-ups (and dragging players onto the pitch) can be tested. Only the service key can do this.
+  await admin.from("clubs").update({ plan: "pro" }).eq("id", clubId);
+  // A fixture next week for the U12s.
+  const { data: u12 } = await asAdmin.from("teams").select("id").eq("club_id", clubId).eq("name", "U12 Mixed").single();
+  const fx = await asAdmin.from("matches").insert({ club_id: clubId, team_id: u12!.id, opponent: "Drag Test FC", date: new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10), kickoff: "09:00" });
+  if (fx.error) throw new Error(`fixture: ${fx.error.message}`);
 
   // A parent invite for the first player in the U12s.
   const { data: team } = await asAdmin.from("teams").select("id").eq("club_id", clubId).eq("name", "U12 Mixed").single();
@@ -68,6 +75,7 @@ export default async function globalSetup() {
     parent: { email: parentEmail, password, name: "Pat Parent", code: inv.data.code, child: kid!.full_name },
     offerToken: app.data.offer_token,
     offerPlayer: "Zion",
+    u12Team: u12!.id,
   };
   writeFileSync("e2e/.state.json", JSON.stringify(state, null, 1));
 }

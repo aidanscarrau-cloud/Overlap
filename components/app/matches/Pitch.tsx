@@ -13,12 +13,18 @@ export function Pitch({
   selected,
   onPick,
   highlight,
+  slotProps,
+  over,
 }: {
   formation: Formation;
   bySlot: Map<number, Player>;
   selected?: number | null;
   onPick?: (slot: number) => void;
   highlight?: Set<string>;
+  /** Extra props for each spot (e.g. to drag the player on it). */
+  slotProps?: (slot: number, player?: Player) => object;
+  /** The spot a dragged player is over, as "slot:3". */
+  over?: string | null;
 }) {
   return (
     <div className="pitch-lineup" role={onPick ? "group" : "img"} aria-label={`Line-up, ${formation.name}`}>
@@ -45,11 +51,14 @@ export function Pitch({
             key={i}
             type="button"
             className="pl-slot"
-            style={style}
             aria-pressed={selected === i}
             data-empty={!p || undefined}
             aria-label={label}
             onClick={() => onPick(i)}
+            data-drop={`slot:${i}`}
+            data-over={over === `slot:${i}` || undefined}
+            {...slotProps?.(i, p)}
+            style={{ ...style, ...((slotProps?.(i, p) as { style?: object } | undefined)?.style ?? {}) }}
           >
             {content}
           </button>
