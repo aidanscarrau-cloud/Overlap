@@ -5,7 +5,8 @@ import crypto from "node:crypto";
  * person, one child and one session or match, can't be changed without breaking the signature, and expires
  * after two weeks. The reply itself still goes through the app's own rules (reply_as, update 52). */
 
-export type ReplyLink = { u: string; k: "s" | "m"; e: string; p: string; n: string; x: number };
+/** One event: k (session or match), e (event), p (player). A whole week ("Yes to all"): w (its Monday). */
+export type ReplyLink = { u: string; k?: "s" | "m"; e?: string; p?: string; w?: string; n: string; x: number };
 
 function secret() {
   const s = process.env.REPLY_LINK_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -19,6 +20,16 @@ export function replyToken(o: { user: string; kind: "session" | "match"; event: 
   const data = b64(Buffer.from(JSON.stringify(body)));
   const sig = b64(crypto.createHmac("sha256", secret()).update(data).digest().subarray(0, 18));
   return `${data}.${sig}`;
+}
+
+function sign(body: ReplyLink) {
+  const data = b64(Buffer.from(JSON.stringify(body)));
+  return `${data}.${b64(crypto.createHmac("sha256", secret()).update(data).digest().subarray(0, 18))}`;
+}
+
+/** "Yes to all" for a family's week, starting on the given Monday (YYYY-MM-DD). */
+export function weekToken(o: { user: string; monday: string; name: string }) {
+  return sign({ u: o.user, w: o.monday, n: o.name.slice(0, 40), x: Math.floor(Date.now() / 1000) + 8 * 86400 });
 }
 
 export function readReplyToken(token: string): ReplyLink | null {

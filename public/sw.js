@@ -92,7 +92,7 @@ self.addEventListener("push", (event) => {
       icon: "/icons/icon-192.png",
       badge: "/icons/badge-96.png",
       tag: data.tag,
-      actions: reply ? [{ action: "yes", title: "✓ Yes" }, { action: "no", title: "✕ No" }] : [],
+      actions: reply ? (reply.week ? [{ action: "yes", title: "✓ Yes to all" }, { action: "open", title: "Choose" }] : [{ action: "yes", title: "✓ Yes" }, { action: "no", title: "✕ No" }]) : [],
       data: { url: data.url && data.url.startsWith("/") && data.url !== "/" ? data.url : "/home", reply },
     }),
   );

@@ -45,7 +45,7 @@ export type EmailItem = {
   body: string;
   url: string;
   /** One-tap Yes/No links for each child this is asking about (signed, see lib/reply-links). */
-  replies?: { name: string; match: boolean; yes: string; no: string }[];
+  replies?: { name: string; match: boolean; yes: string; no: string; all?: boolean }[];
 };
 export type EmailClub = {
   name: string;
@@ -99,7 +99,7 @@ export async function sendNotificationEmail(opts: {
     ...items.flatMap((i) => [
       i.title,
       ...(i.body ? [i.body] : []),
-      ...(i.replies ?? []).flatMap((r) => [`${r.name}: Yes ${r.yes}`, `${r.name}: No ${r.no}`]),
+      ...(i.replies ?? []).flatMap((r) => (r.all ? [`Yes to all: ${r.yes}`] : [`${r.name}: Yes ${r.yes}`, `${r.name}: No ${r.no}`])),
       link(i.url),
       "",
     ]),
@@ -116,7 +116,14 @@ export async function sendNotificationEmail(opts: {
 ${i.body ? `<div style="font:15px/22px ${font};color:#4b5563;margin-top:3px">${esc(i.body)}</div>` : ""}
 ${(i.replies ?? [])
   .map(
-    (r) => `<div style="margin-top:12px">${(i.replies ?? []).length > 1 ? `<div style="font:bold 14px/18px ${font};color:#15171a;margin-bottom:6px">${esc(r.name)}</div>` : ""}<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+    (r) =>
+      r.all
+        ? `<div style="margin-top:12px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td bgcolor="#16a34a" style="border-radius:10px"><a href="${esc(r.yes)}" style="display:inline-block;padding:11px 20px;font:bold 15px/18px ${font};color:#ffffff;text-decoration:none;border-radius:10px">&#10003; Yes to all</a></td>
+<td width="8" style="width:8px">&nbsp;</td>
+<td bgcolor="#e5e7eb" style="border-radius:10px"><a href="${esc(link(i.url))}" style="display:inline-block;padding:11px 20px;font:bold 15px/18px ${font};color:#15171a;text-decoration:none;border-radius:10px">Choose one by one</a></td>
+</tr></table><div style="font:13px/18px ${font};color:#6b7280;margin-top:6px">Yes to all only answers what you haven&rsquo;t answered yet.</div></div>`
+        : `<div style="margin-top:12px">${(i.replies ?? []).length > 1 ? `<div style="font:bold 14px/18px ${font};color:#15171a;margin-bottom:6px">${esc(r.name)}</div>` : ""}<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
 <td bgcolor="#16a34a" style="border-radius:10px"><a href="${esc(r.yes)}" style="display:inline-block;padding:11px 20px;font:bold 15px/18px ${font};color:#ffffff;text-decoration:none;border-radius:10px">&#10003; Yes${(i.replies ?? []).length > 1 ? "" : `, ${esc(r.name)} ${r.match ? "can play" : "is coming"}`}</a></td>
 <td width="8" style="width:8px">&nbsp;</td>
 <td bgcolor="#e5e7eb" style="border-radius:10px"><a href="${esc(r.no)}" style="display:inline-block;padding:11px 20px;font:bold 15px/18px ${font};color:#15171a;text-decoration:none;border-radius:10px">&#10005; No</a></td>

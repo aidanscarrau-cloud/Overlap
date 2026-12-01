@@ -17,6 +17,14 @@ export async function POST(request: NextRequest) {
   if (!(await allow([{ key: `reply:ip:${clientIp(request)}`, max: 60, seconds: 3600 }]))) return NextResponse.json({ ok: false, error: "Too many replies. Try again soon." }, { status: 429 });
   const db = serviceClient();
   if (!db) return NextResponse.json({ ok: false, error: "Not set up." }, { status: 500 });
+  // "Yes to all" for the week: answers everything not answered yet, never changes an answer already given.
+  if (link.w) {
+    const { data, error } = await db.rpc("reply_week_as", { p_user: link.u, p_monday: link.w });
+    if (error) return NextResponse.json({ ok: false, error: error.message.replace(/^.*?: /, "") || "Couldn't save. Open Overlap to reply." });
+    const n = (data as number) ?? 0;
+    return NextResponse.json({ ok: true, week: true, message: n ? `Done: ${n === 1 ? "1 session" : `all ${n}`} set to Yes. See you there!` : "You'd already answered everything this week. You're all set." });
+  }
+  if (!link.e || !link.p) return NextResponse.json({ ok: false, error: "This link isn't valid any more. Open Overlap to reply." }, { status: 400 });
   const going = body.going === true;
   const { error } = await db.rpc("reply_as", { p_user: link.u, p_kind: link.k === "m" ? "match" : "session", p_event: link.e, p_player: link.p, p_going: going });
   if (error) return NextResponse.json({ ok: false, error: error.message.replace(/^.*?: /, "") || "Couldn't save your reply. Open Overlap to reply." });

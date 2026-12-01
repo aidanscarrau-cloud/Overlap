@@ -2,7 +2,7 @@ import "server-only";
 import webpush from "web-push";
 import { createClient as createSupabase } from "@supabase/supabase-js";
 import { mailer, sendNotificationEmail, type EmailItem } from "./email-server";
-import { replyToken } from "./reply-links";
+import { replyToken, weekToken } from "./reply-links";
 
 /**
  * Sends waiting notifications to people's phones and computers, and by email.
@@ -38,6 +38,7 @@ const PREF_FOR_KIND: Record<string, "sessions" | "announcements" | "reminders" |
   session_cancelled: "sessions",
   announcement: "announcements",
   reply_reminder: "reminders",
+  week: "reminders",
   evaluation: "development",
   match_report: "development",
   goal: "development",
@@ -51,7 +52,7 @@ const PREF_FOR_KIND: Record<string, "sessions" | "announcements" | "reminders" |
   message: "messages",
 };
 
-type Pending = { id: string; user_id: string; club_id: string; kind: string; title: string; body: string; url: string };
+type Pending = { id: string; user_id: string; club_id: string; kind: string; title: string; body: string; url: string; dedupe?: string | null };
 type Sub = { endpoint: string; user_id: string; p256dh: string; auth: string };
 type Prefs = { user_id: string; sessions: boolean; announcements: boolean; reminders: boolean; development: boolean; messages?: boolean; email?: "always" | "no_phone" | "never" };
 type Result = { sent: number; emailed: number; skipped: number; removed: number; configured: boolean };
@@ -69,7 +70,7 @@ export async function sendPending(siteUrl: string): Promise<Result> {
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const { data: pending, error } = await db
     .from("notifications")
-    .select("id,user_id,club_id,kind,title,body,url")
+    .select("id,user_id,club_id,kind,title,body,url,dedupe")
     .is("pushed_at", null)
     .gte("created_at", since)
     .order("created_at")
@@ -83,6 +84,11 @@ export async function sendPending(siteUrl: string): Promise<Result> {
   const targetsRes = await db.rpc("reply_targets", { p_ids: pending.map((p) => p.id) });
   const targetsBy = new Map<string, Target[]>();
   for (const t of (targetsRes.error ? [] : (targetsRes.data ?? [])) as Target[]) targetsBy.set(t.notification_id, [...(targetsBy.get(t.notification_id) ?? []), t]);
+  // The Sunday "your week" message: one "Yes to all" for everything not answered yet.
+  const weekLink = (n: Pending) => {
+    const monday = n.kind === "week" ? /^week:(\d{4}-\d{2}-\d{2})$/.exec(n.dedupe ?? "")?.[1] : undefined;
+    return monday ? weekToken({ user: n.user_id, monday, name: "" }) : null;
+  };
   const linkFor = (t: Target) => replyToken({ user: t.user_id, kind: t.event_kind, event: t.event_id, player: t.player_id, name: t.first_name });
   const [{ data: subs }, { data: prefs }] = await Promise.all([
     db.from("push_subscriptions").select("endpoint,user_id,p256dh,auth").in("user_id", users),
@@ -102,7 +108,8 @@ export async function sendPending(siteUrl: string): Promise<Result> {
     if (!targets.length) skipped++;
     // One child to ask about: Yes / No buttons right on the notification (Android, Windows, Mac Chrome).
     const ts = targetsBy.get(n.id) ?? [];
-    const reply = ts.length === 1 ? { token: linkFor(ts[0]), match: ts[0].event_kind === "match" } : undefined;
+    const week = weekLink(n);
+    const reply = week ? { token: week, week: true } : ts.length === 1 ? { token: linkFor(ts[0]), match: ts[0].event_kind === "match" } : undefined;
     const payload = JSON.stringify({ title: n.title, body: n.body, url: n.url, tag: n.kind + ":" + n.id, reply });
     await Promise.all(
       targets.map(async (s) => {
@@ -154,10 +161,14 @@ export async function sendPending(siteUrl: string): Promise<Result> {
                   title: i.title,
                   body: i.body,
                   url: i.url,
-                  replies: (targetsBy.get(i.id) ?? []).map((t) => {
-                    const tok = linkFor(t);
-                    return { name: t.first_name, match: t.event_kind === "match", yes: `${siteUrl}/reply?t=${tok}&a=yes`, no: `${siteUrl}/reply?t=${tok}&a=no` };
-                  }),
+                  replies: (() => {
+                    const week = weekLink(i);
+                    if (week) return [{ name: "", match: false, all: true, yes: `${siteUrl}/reply?t=${week}&a=yes`, no: "" }];
+                    return (targetsBy.get(i.id) ?? []).map((t) => {
+                      const tok = linkFor(t);
+                      return { name: t.first_name, match: t.event_kind === "match", yes: `${siteUrl}/reply?t=${tok}&a=yes`, no: `${siteUrl}/reply?t=${tok}&a=no` };
+                    });
+                  })(),
                 }),
               ),
               siteUrl,
