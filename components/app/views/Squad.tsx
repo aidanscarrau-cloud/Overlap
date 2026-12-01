@@ -10,10 +10,11 @@ import { POS, POSNAME, STATUS } from "@/lib/constants";
 import { InjuryBoard } from "../injuries/Injuries";
 import { ImportPlayers } from "../squad/ImportPlayers";
 import { JoinTracker } from "../squad/JoinTracker";
+import { fmtAway } from "../AwayDates";
 import { SeasonCards } from "../squad/SeasonCards";
 import { ProBadge, Upgrade, usePro } from "../Pro";
 import { Modal } from "../fitness/Fitness";
-import { fmtDay, todayIso } from "@/lib/format";
+import { fmtDay, isoInDays, todayIso } from "@/lib/format";
 import { overall } from "@/lib/idp";
 import type { Player, Position } from "@/lib/types";
 
@@ -159,6 +160,10 @@ function SquadPage() {
                           <small>
                             <span style={{ color: STATUS_COLOUR[p.status] }}>● {STATUS[p.status]}</span>
                             {p.status !== "available" && p.status_note ? ` · ${p.status_note}` : ""}
+                            {(() => {
+                              const a = data.away.find((x) => x.player_id === p.id && x.to_date >= todayIso() && x.from_date <= isoInDays(14));
+                              return a ? <span className="tag-away">Away {fmtAway(a)}</span> : null;
+                            })()}
                             {rt !== null ? ` · ★ ${rt}` : ""}
                             {from ? ` · from ${from}` : ""}
                           </small>

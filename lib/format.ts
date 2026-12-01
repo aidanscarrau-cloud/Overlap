@@ -4,7 +4,18 @@ export const parseD = (s: string) => {
   const [y, m, d] = s.split("-").map(Number);
   return new Date(y, m - 1, d);
 };
-export const todayIso = () => iso(new Date());
+/* "Today" is the club's day (Australian time), the same on the server and in the browser. Servers run on UTC,
+ * so without this, between midnight and mid-morning in Australia the page was drawn for "yesterday" and then
+ * redrawn in the browser (a flash, and a tap could be lost). */
+export const APP_TZ = "Australia/Sydney";
+const dayFmt = new Intl.DateTimeFormat("en-CA", { timeZone: APP_TZ, year: "numeric", month: "2-digit", day: "2-digit" });
+export const todayIso = () => dayFmt.format(new Date());
+/** The date n days from today (negative for the past), as YYYY-MM-DD. */
+export const isoInDays = (n: number) => {
+  const d = parseD(todayIso());
+  d.setDate(d.getDate() + n);
+  return iso(d);
+};
 export const hhmm = (t: string) => (t || "18:00").slice(0, 5);
 export const fmtDay = (s: string) => parseD(s).toLocaleDateString("en-AU", { weekday: "short" });
 export const fmtNum = (s: string) => parseD(s).getDate();

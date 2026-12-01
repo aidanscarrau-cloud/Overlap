@@ -9,7 +9,7 @@ import { ReplyButtons } from "../Replies";
 import { LoadWatch, MyLoadLine } from "../Load";
 import { overall, reviewDue } from "@/lib/idp";
 import { AnnouncementItem } from "./Announcements";
-import {addMins, errMsg, fmtDay, fmtLongDay, fmtLongMon, fmtMon, fmtNum, iso, todayIso, whenLabel, clock, clockRange} from "@/lib/format";
+import {addMins, errMsg, fmtDay, fmtLongDay, fmtLongMon, fmtMon, fmtNum, isoInDays, todayIso, whenLabel, clock, clockRange} from "@/lib/format";
 import type { Status } from "@/lib/types";
 
 export function Overview() {
@@ -25,7 +25,7 @@ export function Overview() {
   const past = pastAll.slice(-8);
   const c = { available: 0, injured: 0, unavailable: 0 };
   sq.forEach((p) => c[p.status]++);
-  const wkEnd = iso(new Date(Date.now() + 7 * 864e5));
+  const wkEnd = isoInDays(7);
   const thisWeek = ss.filter((s) => s.date >= today && s.date <= wkEnd);
   const upcoming = ss.filter((s) => s.date >= today).slice(0, 5);
   const out = sq.filter((p) => p.status !== "available");

@@ -194,6 +194,7 @@ test("wet weather calls off a day's training and tells families once", async ({ 
 });
 
 test("volunteer roster: a coach adds jobs and a parent takes one", async ({ browser }) => {
+  test.setTimeout(150_000); // two people sign in
   const s = state();
   const coach = await browser.newPage();
   await signIn(coach, s.admin.email, s.admin.password);
@@ -212,4 +213,28 @@ test("volunteer roster: a coach adds jobs and a parent takes one", async ({ brow
   await parent.getByRole("button", { name: "I'll do it" }).first().click();
   await expect(parent.locator(".toast")).toContainText(/You're on/);
   await parent.close();
+});
+
+test("a parent marks their child away and it shows for the coach", async ({ browser }) => {
+  test.setTimeout(150_000); // two people sign in
+  const s = state();
+  const plus = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  const parent = await browser.newPage();
+  await signIn(parent, s.parent.email, s.parent.password);
+  await useClub(parent, s.clubId);
+  await parent.goto("/home");
+  await parent.locator(".away").getByRole("button", { name: "Add dates" }).click();
+  await parent.locator(".away input[type=date]").nth(0).fill(plus(1));
+  await parent.locator(".away input[type=date]").nth(1).fill(plus(10));
+  await parent.getByRole("button", { name: "Mark as away" }).click();
+  await expect(parent.locator(".away")).toContainText(/is away/);
+  await parent.close();
+
+  const coach = await browser.newPage();
+  await signIn(coach, s.admin.email, s.admin.password);
+  await useClub(coach, s.clubId);
+  await coach.context().addCookies([{ name: "overlap-team", value: s.u12Team, url: coach.url() }]);
+  await coach.goto("/squad");
+  await expect(coach.locator(".tag-away").first()).toBeVisible();
+  await coach.close();
 });

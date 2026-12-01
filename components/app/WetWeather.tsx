@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useApp } from "./AppProvider";
 import { Modal } from "./fitness/Fitness";
 import { pingPush } from "@/lib/push-client";
-import { errMsg, iso, todayIso } from "@/lib/format";
+import { errMsg, isoInDays, todayIso } from "@/lib/format";
 
 /* Wet weather: the council closes the grounds, so a day's training (and home games) are called off for every
  * team at once. Everything on that day is grouped by ground; families get one message with just their own
@@ -51,13 +51,14 @@ function WetWeather({ onClose }: { onClose: () => void }) {
     [data.sessions, data.matches, today],
   );
   // The next 7 days that have something on.
-  const days = [...new Set(all.map((i) => i.date))].filter((d) => d <= iso(new Date(Date.now() + 6 * 864e5))).slice(0, 7);
+  const days = [...new Set(all.map((i) => i.date))].filter((d) => d <= isoInDays(6)).slice(0, 7);
   const [day, setDay] = useState(days[0] ?? today);
   const items = all.filter((i) => i.date === day);
   // Away games are the home club's call, so they start unticked.
   const [off, setOff] = useState<Set<string>>(() => new Set(all.filter((i) => i.away).map((i) => i.id)));
   const [reason, setReason] = useState("Wet weather: the grounds are closed.");
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
 
   const grounds = new Map<string, Item[]>();
   items.forEach((i) => grounds.set(i.ground || "No ground set", [...(grounds.get(i.ground || "No ground set") ?? []), i]));
@@ -70,7 +71,7 @@ function WetWeather({ onClose }: { onClose: () => void }) {
       ids.forEach((id) => (on ? next.delete(id) : next.add(id)));
       return next;
     });
-  const dayName = (d: string) => (d === today ? "Today" : d === iso(new Date(Date.now() + 864e5)) ? "Tomorrow" : new Date(d + "T12:00").toLocaleDateString("en-AU", { weekday: "short", day: "numeric" }));
+  const dayName = (d: string) => (d === today ? "Today" : d === isoInDays(1) ? "Tomorrow" : new Date(d + "T12:00").toLocaleDateString("en-AU", { weekday: "short", day: "numeric" }));
   const what = [nS ? `${nS} training session${nS === 1 ? "" : "s"}` : "", nM ? `${nM} game${nM === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ");
 
   async function go() {
@@ -78,13 +79,15 @@ function WetWeather({ onClose }: { onClose: () => void }) {
     const when = dayName(day) === "Today" || dayName(day) === "Tomorrow" ? dayName(day).toLowerCase() : `on ${dayName(day)}`;
     if (!confirm(`Cancel ${what} ${when} and tell every family affected? This can't be undone.`)) return;
     setBusy(true);
+    setErr("");
     const { data: r, error } = await supabase.rpc("wet_weather_cancel", {
       p_sessions: chosen.filter((i) => i.kind === "session").map((i) => i.id),
       p_matches: chosen.filter((i) => i.kind === "match").map((i) => i.id),
       p_reason: reason.trim(),
     });
     setBusy(false);
-    if (error) return toast(/wet_weather_cancel/.test(error.message) ? "This needs the latest database update (56)." : errMsg(error));
+    // Shown in the sheet: a toast would sit behind it.
+    if (error) return setErr(/wet_weather_cancel/.test(error.message) ? "This needs the latest database update (56)." : errMsg(error));
     pingPush();
     const res = r as { sessions: number; matches: number; told: number };
     toast(`Done. ${res.told} ${res.told === 1 ? "person has" : "people have"} been told.`);
@@ -143,6 +146,11 @@ function WetWeather({ onClose }: { onClose: () => void }) {
           <span>Message to families</span>
           <textarea className="input" rows={2} maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} />
         </label>
+        {err && (
+          <p className="wet-err" role="alert">
+            {err}
+          </p>
+        )}
         {chosen.length > 0 && (
           <p className="wet-sum">
             This calls off {what}. Training sessions are removed; games are marked postponed.

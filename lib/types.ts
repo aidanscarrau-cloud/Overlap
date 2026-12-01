@@ -88,6 +88,8 @@ export type Match = {
 };
 /** A moment of pride (update 54): a player scored, set one up, was player of the match, or reached a goal. */
 export type Moment = { id: string; player_id: string; kind: "match" | "goal"; match_id: string | null; goal_id: string | null; headline: string; detail: string; created_at: string };
+/** A stretch of days a player is away (update 58): everything in it is answered "No (away)". */
+export type Away = { id: string; player_id: string; from_date: string; to_date: string; note: string };
 /** A player in a match squad: line-up position and stats. */
 export type MatchPlayer = {
   match_id: string;
@@ -362,6 +364,7 @@ export type ClubData = {
   trialAttendance: TrialAttendance[];
   trialRatings: TrialRating[];
   moments: Moment[];
+  away: Away[];
   lineups: TeamLineup[];
   fitnessDays: FitnessDay[];
   fitnessResults: FitnessResult[];

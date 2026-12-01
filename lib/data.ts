@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { signAvatars } from "@/lib/avatar";
 import { permsFor, type RolePerm } from "@/lib/permissions";
 import type { Evaluation, Goal, GoalUpdate } from "@/lib/idp";
-import type { AppNotification, ChatSummary, SelfReview, Match, MatchPlayer, MatchReply, NotificationPrefs, Announcement, Attendance, Club, ClubData, Drill, Member, Player, PlayerLoad, Reply, Role, Session, Team, TeamLineup, FitnessDay, FitnessResult, FitnessBand, Injury, Trial, TrialDate, TrialApplicant, TrialAttendance, TrialRating, MatchReview, MatchReport, VideoJob, Moment } from "@/lib/types";
+import type { AppNotification, ChatSummary, SelfReview, Match, MatchPlayer, MatchReply, NotificationPrefs, Announcement, Attendance, Club, ClubData, Drill, Member, Player, PlayerLoad, Reply, Role, Session, Team, TeamLineup, FitnessDay, FitnessResult, FitnessBand, Injury, Trial, TrialDate, TrialApplicant, TrialAttendance, TrialRating, MatchReview, MatchReport, VideoJob, Moment, Away } from "@/lib/types";
 
 type MemRow = { id: string; club_id: string; user_id: string; role: Role; clubs: Club | Club[] | null };
 type MemberRow = { id: string; user_id: string; role: Role; profiles: { full_name: string } | { full_name: string }[] | null };
@@ -123,6 +123,7 @@ export async function getClubData(): Promise<ClubData> {
       supabase.from("clubs").select("ground_name,ground_lat,ground_lon").eq("id", clubId).maybeSingle(),
       supabase.from("moments").select("id,player_id,kind,match_id,goal_id,headline,detail,created_at").eq("club_id", clubId).order("created_at", { ascending: false }).limit(60),
       supabase.from("matches").select("id,potm_player_id").eq("club_id", clubId).not("potm_player_id", "is", null),
+      supabase.from("player_away").select("id,player_id,from_date,to_date,note").eq("club_id", clubId).gte("to_date", new Date(Date.now() - 864e5).toISOString().slice(0, 10)).order("from_date"),
     ]);
 
   // If we already know which club to show, load it at the same time as the memberships.
@@ -133,7 +134,7 @@ export async function getClubData(): Promise<ClubData> {
   const mine = mems.find((m) => m.club_id === wanted) ?? mems[0];
   const clubId = mine.club_id;
 
-  const [teams, players, drills, sessions, attendance, members, memberTeams, memberPlayers, playerTeams, rolePerms, playerNotes, sessionNotes, announcements, replies, loads, evaluations, goals, goalUpdates, profile, inbox, prefs, matches, matchPlayers, matchReplies, selfReviews, chatAllowed, chats, brand, lineups, fitnessDays, fitnessResults, fitnessBands, injuries, trials, trialDates, trialApplicants, trialAttendance, trialRatings, planRow, avatarRows, reviewRows, reportRows, aiRow, videoRows, videoJobs, scorerRows, numberRows, videoAiRows, trainingRows, ownerRow, groundRow, momentRows, potmRows] =
+  const [teams, players, drills, sessions, attendance, members, memberTeams, memberPlayers, playerTeams, rolePerms, playerNotes, sessionNotes, announcements, replies, loads, evaluations, goals, goalUpdates, profile, inbox, prefs, matches, matchPlayers, matchReplies, selfReviews, chatAllowed, chats, brand, lineups, fitnessDays, fitnessResults, fitnessBands, injuries, trials, trialDates, trialApplicants, trialAttendance, trialRatings, planRow, avatarRows, reviewRows, reportRows, aiRow, videoRows, videoJobs, scorerRows, numberRows, videoAiRows, trainingRows, ownerRow, groundRow, momentRows, potmRows, awayRows] =
     guessed && mine.club_id === wanted ? guessed : await loadClub(clubId);
   for (const r of [teams, players, drills, sessions, attendance, members, memberTeams, memberPlayers, playerTeams, rolePerms, playerNotes, sessionNotes, announcements, replies, loads, evaluations, goals, goalUpdates]) if (r.error) throw r.error;
 
@@ -259,5 +260,7 @@ export async function getClubData(): Promise<ClubData> {
     trialRatings: trialRatings.error ? [] : ((trialRatings.data ?? []) as TrialRating[]),
     // Moments of pride (update 54): only the player's family and their coaches get any back.
     moments: momentRows.error ? [] : ((momentRows.data ?? []) as Moment[]),
+    // Away dates (update 58).
+    away: awayRows.error ? [] : ((awayRows.data ?? []) as Away[]),
   };
 }

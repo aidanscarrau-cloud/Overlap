@@ -18,6 +18,8 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL || "http://localhost:3000",
     trace: "off",
     screenshot: "only-on-failure",
+    // The clubs are in Australia: run the browser on Sydney time, so "today" matches the club's today.
+    timezoneId: "Australia/Sydney",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 } } }],
 });

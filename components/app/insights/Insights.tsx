@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../AppProvider";
 import { VideoSeason } from "../matches/VideoSeason";
 import { injuryLabel, STAGES } from "../injuries/Injuries";
-import { fmtDay, fmtMon, fmtNum, iso, parseD, todayIso, weekKey } from "@/lib/format";
+import { fmtDay, fmtMon, fmtNum, isoInDays, parseD, todayIso, weekKey } from "@/lib/format";
 import type { Player } from "@/lib/types";
 
 /* Coach insights: how the team is turning up, replying, playing and recovering. Staff only. */
@@ -38,7 +38,7 @@ export function InsightsPage() {
   const from = useMemo(() => {
     const r = RANGES.find((x) => x.k === range)!;
     return r.days
-      ? iso(new Date(Date.now() - r.days * 864e5))
+      ? isoInDays(-r.days)
       : `${today.slice(0, 4)}-01-01`;
   }, [range, today]);
 
@@ -82,7 +82,7 @@ export function InsightsPage() {
 
   // Replies.
   const asked = all.filter(
-    (s) => s.date >= from && s.date <= iso(new Date(Date.now() + 7 * 864e5)),
+    (s) => s.date >= from && s.date <= isoInDays(7),
   );
   // Like registers: only judge replies on sessions where families were actually replying.
   const replyActive = asked.filter((s) => repliesFor(s.id).size >= minTicks);

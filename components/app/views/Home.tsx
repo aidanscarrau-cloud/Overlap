@@ -10,7 +10,7 @@ import { NoTeams } from "./Overview";
 import { totalMins } from "@/components/ui";
 
 
-import {addMins, fmtDay, fmtLongMon, fmtMon, fmtNum, iso, todayIso, whenLabel, clock} from "@/lib/format";
+import {addMins, fmtDay, fmtLongMon, fmtMon, fmtNum, isoInDays, todayIso, whenLabel, clock} from "@/lib/format";
 import { timeAgo } from "./Announcements";
 import { STATUS } from "@/lib/constants";
 import { InstallHint } from "./Notifications";
@@ -24,6 +24,7 @@ import { ProudMoments } from "../Moments";
 import { SendWeekButton } from "../SendWeek";
 import { WetWeatherButton } from "../WetWeather";
 import { FamilyDuties } from "../roster/FamilyDuties";
+import { AwayDates } from "../AwayDates";
 
 
 /** Coaches and admins get the pro home; players and parents the calm one. */
@@ -86,7 +87,7 @@ function CoachHome() {
   const router = useRouter();
   if (!team) return <NoTeams isAdmin={isAdmin} />;
   const today = todayIso();
-  const weekEnd = iso(new Date(Date.now() + 6 * 864e5));
+  const weekEnd = isoInDays(6);
   const evs = [
     ...sessionsOf().filter((s) => s.date >= today).map(sessEv),
     ...matchesOf().filter((m) => m.date >= today && m.status === "scheduled").map(matchEv),
@@ -357,7 +358,7 @@ function FamilyHome() {
   const greeting = greet();
   const first = (data.myName || "").split(" ")[0];
   const today = todayIso();
-  const weekEnd = iso(new Date(Date.now() + 6 * 864e5));
+  const weekEnd = isoInDays(6);
   const teamIds = [...new Set(myPlayers.flatMap((p) => p.team_ids))];
   const upcoming = data.sessions.filter((s) => teamIds.includes(s.team_id) && s.date >= today).sort((a, b) => (a.date + a.start_time).localeCompare(b.date + b.start_time));
   const week = upcoming.filter((s) => s.date <= weekEnd);
@@ -445,6 +446,8 @@ function FamilyHome() {
       <ProudMoments playerIds={myPlayers.map((p) => p.id)} />
 
       <FamilyDuties />
+
+      <AwayDates />
 
       {nextMatch && !shownMatch.has(nextMatch.id) && (
         <section className="md-match">
