@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { addSampleData } from "@/lib/sample";
@@ -18,6 +18,20 @@ export function OnboardingForm({ code: initialCode, name: initialName, email, ha
   const [logoPreview, setLogoPreview] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  // A family invite (update 60): ask whether the player or a parent is joining.
+  const [kid, setKid] = useState<string | null>(null);
+  const [who, setWho] = useState<"" | "parent" | "player">("");
+  useEffect(() => {
+    const c = code.trim();
+    setKid(null);
+    setWho("");
+    if (mode !== "join" || c.length < 6) return;
+    const t = setTimeout(async () => {
+      const { data } = await createClient().rpc("invite_player_name", { p_code: c });
+      if (typeof data === "string" && data) setKid(data);
+    }, 350);
+    return () => clearTimeout(t);
+  }, [code, mode]);
 
   function goToClub(id: string) {
     document.cookie = `overlap-club=${id}; path=/; max-age=31536000; samesite=lax`;
@@ -50,8 +64,12 @@ export function OnboardingForm({ code: initialCode, name: initialName, email, ha
         }
         goToClub(data as string);
       } else {
+        if (kid && !who) {
+          setError(`Choose whether you're ${kid} or ${kid}'s parent or guardian.`);
+          return;
+        }
         setBusy("Joining…");
-        const r = await fetch("/api/join", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: code.trim(), name: name.trim() }) });
+        const r = await fetch("/api/join", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: code.trim(), name: name.trim(), as: who === "player" ? "player" : undefined }) });
         const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string; club?: string };
         if (!j.ok || !j.club) throw new Error(j.error || "Couldn't join. Check the code and try again.");
         goToClub(j.club);
@@ -145,6 +163,25 @@ export function OnboardingForm({ code: initialCode, name: initialName, email, ha
             <span>Invite code</span>
             <input className="input code-input" id="invite-code" required maxLength={12} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="ABCD2345" autoComplete="off" />
           </label>
+        )}
+        {mode === "join" && kid && (
+          <fieldset className="who-joins">
+            <legend>Who&apos;s joining?</legend>
+            <label>
+              <input type="radio" name="who" checked={who === "parent"} onChange={() => setWho("parent")} />
+              <span>
+                <b>I&apos;m {kid}&apos;s parent or guardian</b>
+                <small>Reply for {kid}, see their progress and get club messages.</small>
+              </span>
+            </label>
+            <label>
+              <input type="radio" name="who" checked={who === "player"} onChange={() => setWho("player")} />
+              <span>
+                <b>I&apos;m {kid}</b>
+                <small>Your own account as a player in the team.</small>
+              </span>
+            </label>
+          </fieldset>
         )}
         <button className="btn primary" type="submit" disabled={!!busy}>
           {busy || (mode === "create" ? "Create club" : "Join club")}

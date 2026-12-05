@@ -74,6 +74,8 @@ test("a parent joins with an invite code and says their child is coming", async 
   await signIn(page, s.parent.email, s.parent.password);
   await expect(page).toHaveURL(/onboarding/);
   await page.fill("#invite-code", s.parent.code);
+  // A family invite asks who's joining: the player themselves, or a parent.
+  await page.getByText(/parent or guardian/).click();
   await page.getByRole("button", { name: "Join club" }).click();
   await expect(page).toHaveURL(/\/home/, { timeout: 30_000 });
   const yes = page.getByRole("button", { name: /Yes/ }).first();

@@ -1753,3 +1753,13 @@ button.pl-slot:not([data-empty]){cursor:grab}
 .live-row .live-big{min-width:0}
 /* The sheet body never grows wider than the sheet: wide content (tab rows, tables) scrolls inside it instead. */
 .sheet-body{grid-template-columns:minmax(0,1fr)}
+
+/* Join form: player or parent? */
+.who-joins{border:0;padding:0;margin:0;display:grid;gap:8px}
+.who-joins legend{font-weight:600;font-size:14px;margin-bottom:6px}
+.who-joins label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;background:var(--surface)}
+.who-joins label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.who-joins input{margin-top:3px;accent-color:var(--accent)}
+.who-joins span{display:grid;gap:2px}
+.who-joins small{color:var(--muted);font-size:13px}
+.same-name{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:var(--accent-soft);color:var(--accent-text);border-radius:12px;padding:8px 10px;font-size:13px}

@@ -620,6 +620,13 @@ function MemberRow({ m, editable }: { m: Member; editable: boolean }) {
   const linkedPlayers = data.players.filter((p) => m.player_ids.includes(p.id));
   const linkedNames = linkedPlayers.map((p) => p.full_name).join(", ");
   const isMe = m.user_id === data.userId;
+  // A "parent" with the same name as their child is usually the player, who opened the family's invite.
+  const sameName = (a: string, b: string) => {
+    const t = (x: string) => x.toLowerCase().replace(/[^a-z\s'-]/g, "").split(/\s+/).filter(Boolean);
+    const [x, y] = [t(a), t(b)];
+    return x.length > 0 && y.length > 0 && (x.join(" ") === y.join(" ") || (x.length > 1 && y.length > 1 && x[0] === y[0] && x[x.length - 1] === y[y.length - 1]));
+  };
+  const looksLikePlayer = m.role === "parent" && linkedPlayers.length === 1 && sameName(m.full_name, linkedPlayers[0].full_name);
 
   async function run(fn: () => PromiseLike<{ error: unknown }>, msg: string) {
     setBusy(true);
@@ -711,6 +718,16 @@ function MemberRow({ m, editable }: { m: Member; editable: boolean }) {
             {summary || ROLES[m.role]}
           </span>
         </span>
+        {editable && looksLikePlayer && (
+          <span className="same-name">
+            <span>
+              Same name as their child. If this is {linkedPlayers[0].full_name.split(" ")[0]} themself, make them the player (a parent with the same name can stay as they are).
+            </span>
+            <button type="button" className="btn sm" disabled={busy} onClick={() => setRole("player")}>
+              Make them the player
+            </button>
+          </span>
+        )}
         {editable && linkable && (
           <span className="insp-f" style={{ flexWrap: "wrap" }}>
             {m.role === "parent" ? "Parent of" : "Is player"}
