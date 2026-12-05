@@ -258,3 +258,24 @@ test("a parent marks their child away and it shows for the coach", async ({ brow
   await expect(coach.locator(".tag-away").first()).toBeVisible();
   await coach.close();
 });
+
+test("setup: admins get a members health check and families a welcome card", async ({ browser }) => {
+  test.setTimeout(150_000); // two people sign in
+  const s = state();
+  const admin = await browser.newPage();
+  await signIn(admin, s.admin.email, s.admin.password);
+  await useClub(admin, s.clubId);
+  await admin.goto("/club");
+  await expect(admin.locator(".health")).toContainText(/Members health check/);
+  await expect(admin.locator(".health")).toContainText(/players? (has|have) no family on Overlap/);
+  await admin.close();
+
+  const parent = await browser.newPage();
+  await signIn(parent, s.parent.email, s.parent.password);
+  await useClub(parent, s.clubId);
+  await parent.goto("/home");
+  await expect(parent.locator(".welcome").first()).toContainText(/Turn on notifications/);
+  await parent.getByRole("button", { name: /Got it|Hide/ }).click();
+  await expect(parent.locator("#welcome-h")).toHaveCount(0);
+  await parent.close();
+});

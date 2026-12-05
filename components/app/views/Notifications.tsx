@@ -375,6 +375,9 @@ function ShareGlyph() {
 
 /** On phones that haven't installed Overlap: get the app (step-by-step guide). Once installed: turn on notifications. */
 export function InstallHint() {
+  const { data } = useApp();
+  // Families get the notifications reminder from their welcome card instead.
+  const family = data.role === "parent" || data.role === "player";
   const [mode, setMode] = useState<"install" | "notify" | null>(null);
   useEffect(() => {
     let dismissed = "";
@@ -383,10 +386,10 @@ export function InstallHint() {
     } catch {}
     const phone = window.matchMedia("(max-width: 860px)").matches;
     if (isStandalone()) {
-      if (dismissed === "no-notify") return;
+      if (dismissed === "no-notify" || family) return;
       pushState().then((s) => s === "off" && setMode("notify"));
     } else if (phone && dismissed !== "no") setMode("install");
-  }, []);
+  }, [family]);
   if (!mode) return null;
   function dismiss() {
     try {

@@ -25,6 +25,7 @@ import { SendWeekButton } from "../SendWeek";
 import { WetWeatherButton } from "../WetWeather";
 import { FamilyDuties } from "../roster/FamilyDuties";
 import { AwayDates } from "../AwayDates";
+import { Welcome } from "../Welcome";
 import { LiveScore } from "../matches/Live";
 
 
@@ -401,6 +402,8 @@ function FamilyHome() {
           {first ? `, ${first}` : ""}
         </h1>
       </header>
+
+      <Welcome />
 
       {myPlayers.map((p) => {
         const e = evsFor(p.team_ids)[0];

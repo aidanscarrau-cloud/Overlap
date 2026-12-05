@@ -7,6 +7,8 @@ import { TwoStep } from "../TwoStep";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { HealthCheck } from "../club/HealthCheck";
+import { sameName } from "@/lib/names";
 import { useApp } from "../AppProvider";
 import { Upgrade, usePro } from "../Pro";
 import { ConfirmButton } from "../sheets/SheetFrame";
@@ -42,6 +44,7 @@ export function ClubPage() {
         </div>
       </div>
       <div style={{ display: "grid", gap: 16 }}>
+        {isAdmin && <HealthCheck />}
         {isAdmin && <ClubSettings />}
         {isAdmin && <OwnerCard />}
         {isAdmin && <GroundCard />}
@@ -621,11 +624,6 @@ function MemberRow({ m, editable }: { m: Member; editable: boolean }) {
   const linkedNames = linkedPlayers.map((p) => p.full_name).join(", ");
   const isMe = m.user_id === data.userId;
   // A "parent" with the same name as their child is usually the player, who opened the family's invite.
-  const sameName = (a: string, b: string) => {
-    const t = (x: string) => x.toLowerCase().replace(/[^a-z\s'-]/g, "").split(/\s+/).filter(Boolean);
-    const [x, y] = [t(a), t(b)];
-    return x.length > 0 && y.length > 0 && (x.join(" ") === y.join(" ") || (x.length > 1 && y.length > 1 && x[0] === y[0] && x[x.length - 1] === y[y.length - 1]));
-  };
   const looksLikePlayer = m.role === "parent" && linkedPlayers.length === 1 && sameName(m.full_name, linkedPlayers[0].full_name);
 
   async function run(fn: () => PromiseLike<{ error: unknown }>, msg: string) {
@@ -705,7 +703,7 @@ function MemberRow({ m, editable }: { m: Member; editable: boolean }) {
     .join(" · ");
 
   return (
-    <div className="mrow">
+    <div className="mrow" id={`mem-${m.id}`}>
       <Avatar userId={m.user_id} name={m.full_name} />
       <span style={{ minWidth: 0, display: "grid", gap: 6 }}>
         <span>
