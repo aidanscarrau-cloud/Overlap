@@ -10,8 +10,8 @@ import { NoTeams } from "./Overview";
 import { totalMins } from "@/components/ui";
 
 
-import {addMins, fmtDay, fmtLongMon, fmtMon, fmtNum, isoInDays, todayIso, whenLabel, clock} from "@/lib/format";
-import { timeAgo } from "./Announcements";
+import {addMins, fmtDay, fmtLongMon, fmtMon, fmtNum, isoInDays, todayIso, whenLabel, clock, hourNow} from "@/lib/format";
+import { Ago } from "./Announcements";
 import { STATUS } from "@/lib/constants";
 import { InstallHint } from "./Notifications";
 
@@ -56,7 +56,7 @@ function dayWord(date: string, time: string) {
   return `${fmtDay(date)} ${fmtNum(date)} ${fmtMon(date)}`;
 }
 const greet = () => {
-  const h = new Date().getHours();
+  const h = hourNow(); // club time, so the server and the phone say the same thing
   return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 };
 const mapsUrl = (q: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
@@ -344,7 +344,7 @@ function ClubNews() {
         {posts.map((a) => (
           <Link key={a.id} href="/announcements" className="md-post">
             <small>
-              {timeAgo(a.created_at)}
+              <Ago iso={a.created_at} />
               {a.team_id ? ` · ${data.teams.find((x) => x.id === a.team_id)?.name ?? ""}` : ""}
             </small>
             <b>{a.title}</b>

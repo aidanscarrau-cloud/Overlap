@@ -10,6 +10,9 @@ export const parseD = (s: string) => {
 export const APP_TZ = "Australia/Sydney";
 const dayFmt = new Intl.DateTimeFormat("en-CA", { timeZone: APP_TZ, year: "numeric", month: "2-digit", day: "2-digit" });
 export const todayIso = () => dayFmt.format(new Date());
+/** The hour now (0–23) in the club's time zone: the same on the server and in the browser. */
+const hourFmt = new Intl.DateTimeFormat("en-AU", { timeZone: APP_TZ, hour: "numeric", hourCycle: "h23" });
+export const hourNow = () => Number(hourFmt.format(new Date()));
 /** The date n days from today (negative for the past), as YYYY-MM-DD. */
 export const isoInDays = (n: number) => {
   const d = parseD(todayIso());

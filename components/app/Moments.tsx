@@ -48,7 +48,7 @@ function MomentCard({ m, focused }: { m: Moment; focused: boolean }) {
     <article id={`moment-${m.id}`} className={`moment${focused ? " focused" : ""}`}>
       <span className="moment-kicker">⭐ {m.kind === "goal" ? "Goal reached" : "Proud moment"}</span>
       <b className="moment-head">{m.headline}</b>
-      <span className="moment-detail">
+      <span className="moment-detail" suppressHydrationWarning>
         {/* Match moments already carry the match date. */}
         {m.kind === "goal" ? [m.detail, timeAgo(m.created_at)].filter(Boolean).join(" · ") : m.detail}
       </span>

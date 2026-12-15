@@ -10,7 +10,7 @@ import { RadarChart, RatingBar, Sparkline } from "./Charts";
 import { AREAS, areaLabel, overall, reviewDue, type Goal } from "@/lib/idp";
 import { fmtMins, weeklyAverage } from "@/lib/load";
 import { errMsg, fmtMon, fmtNum, parseD, todayIso } from "@/lib/format";
-import { timeAgo } from "../views/Announcements";
+import { Ago } from "../views/Announcements";
 
 const longDate = (d: string) => parseD(d).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" });
 
@@ -389,7 +389,7 @@ function GoalCard({ g, canEdit, canNote }: { g: Goal; canEdit: boolean; canNote:
             <li key={u.id} className={u.by_staff ? "staff" : "player"}>
               <span className="who">
                 {u.author_name} {u.by_staff ? "· coach" : u.author_id === data.userId ? "· you" : ""}
-                <span className="muted"> · {timeAgo(u.created_at)}</span>
+                <span className="muted"> · <Ago iso={u.created_at} /></span>
               </span>
               <span>{u.note}</span>
             </li>

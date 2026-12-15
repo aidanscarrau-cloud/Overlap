@@ -5,7 +5,7 @@ import { pingPush } from "@/lib/push-client";
 import { useState } from "react";
 import { useApp } from "../AppProvider";
 import { ConfirmButton } from "../sheets/SheetFrame";
-import { errMsg } from "@/lib/format";
+import { errMsg, APP_TZ } from "@/lib/format";
 import { Linkify } from "@/components/Linkify";
 import type { Announcement } from "@/lib/types";
 
@@ -15,8 +15,16 @@ export const timeAgo = (iso: string) => {
   if (s < 3600) return `${Math.floor(s / 60)} min ago`;
   if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
   if (s < 7 * 86400) return `${Math.floor(s / 86400)} d ago`;
-  return new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short" });
+  return new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: APP_TZ });
 };
+/** "5 min ago", which can tick over between the server drawing the page and the phone taking it over: fine. */
+export function Ago({ iso }: { iso: string }) {
+  return (
+    <time dateTime={iso} suppressHydrationWarning>
+      {timeAgo(iso)}
+    </time>
+  );
+}
 
 /** Teams this person may post to; null in the list means the whole club. */
 export function usePostTargets() {
@@ -91,7 +99,7 @@ export function AnnouncementItem({ a, compact }: { a: Announcement; compact?: bo
         {a.pinned && <span className="news-pin">Pinned</span>}
         <span className="news-to">{teamName ?? "Whole club"}</span>
         <span>
-          {a.author_name || "Club"} · {timeAgo(a.created_at)}
+          {a.author_name || "Club"} · <Ago iso={a.created_at} />
         </span>
       </div>
       <h3>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "../AppProvider";
-import { timeAgo } from "./Announcements";
+import { Ago } from "./Announcements";
 import { errMsg } from "@/lib/format";
 import {
   isStandalone,
@@ -114,7 +114,7 @@ export function Notifications() {
                       <b>{n.title}</b>
                       {n.body && <span>{n.body}</span>}
                       <small>
-                        {timeAgo(n.created_at)}
+                        <Ago iso={n.created_at} />
                         {multiClub && clubName(n.club_id)
                           ? ` · ${clubName(n.club_id)}`
                           : ""}

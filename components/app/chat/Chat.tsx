@@ -8,7 +8,7 @@ import { useApp } from "../AppProvider";
 import { Linkify } from "@/components/Linkify";
 import { pingPush } from "@/lib/push-client";
 import { ROLES } from "@/lib/constants";
-import {errMsg} from "@/lib/format";
+import { APP_TZ, errMsg, isoInDays, todayIso } from "@/lib/format";
 import type { ChatSummary, Role } from "@/lib/types";
 
 type Msg = {
@@ -60,20 +60,18 @@ async function prepareImage(file: File): Promise<Pending> {
 type Contact = { user_id: string; name: string; role: Role; teams?: string };
 const PAGE = 60;
 
-const time = (iso: string) => new Date(iso).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" });
+// Times and days in the club's time zone, so the server and the phone show the same (no flicker on load).
+const time = (iso: string) => new Date(iso).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit", timeZone: APP_TZ });
+const dayOf = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: APP_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
 const dayLabel = (iso: string) => {
-  const d = new Date(iso);
-  const today = new Date();
-  const y = new Date();
-  y.setDate(today.getDate() - 1);
-  if (d.toDateString() === today.toDateString()) return "Today";
-  if (d.toDateString() === y.toDateString()) return "Yesterday";
-  return d.toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" });
+  const d = dayOf(iso);
+  if (d === todayIso()) return "Today";
+  if (d === isoInDays(-1)) return "Yesterday";
+  return new Date(iso).toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long", timeZone: APP_TZ });
 };
 const ago = (iso: string | null) => {
   if (!iso) return "";
-  const d = new Date(iso);
-  return d.toDateString() === new Date().toDateString() ? time(iso) : d.toLocaleDateString("en-AU", { day: "numeric", month: "short" });
+  return dayOf(iso) === todayIso() ? time(iso) : new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: APP_TZ });
 };
 
 /**
