@@ -200,6 +200,20 @@ test("previewing as a parent shows only what a parent sees (no coaches' chat)", 
   await expect(page.getByText("Coaches & staff")).toHaveCount(0);
 });
 
+test("match day screen: when, who's coming, line-up and live score in one place", async ({ page }) => {
+  const s = state();
+  await signIn(page, s.admin.email, s.admin.password);
+  await useClub(page, s.clubId);
+  await page.context().addCookies([{ name: "overlap-team", value: s.u12Team, url: page.url() }]);
+  await page.goto("/matches");
+  await page.getByText("Live Test FC").first().click();
+  await page.getByRole("link", { name: /match day screen/ }).click();
+  await expect(page).toHaveURL(/\/matchday\//);
+  await expect(page.getByRole("heading", { name: /Live Test FC/ })).toBeVisible();
+  await expect(page.getByText("Who's coming")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Start match/ })).toBeVisible();
+});
+
 test("live score: a coach runs a match from kick-off to full time", async ({ page }) => {
   const s = state();
   await signIn(page, s.admin.email, s.admin.password);

@@ -195,7 +195,10 @@ function CoachHome() {
               </>
             ) : (
               <>
-                <button className="btn primary" onClick={() => open({ kind: "match", id: next.id })}>
+                <Link className="btn primary" href={`/matchday/${next.id}`}>
+                  Open match day
+                </Link>
+                <button className="btn ghost-light" onClick={() => open({ kind: "match", id: next.id })}>
                   {squadOf(next.id).length ? "Line-up" : "Pick squad"}
                 </button>
                 {next.place && (

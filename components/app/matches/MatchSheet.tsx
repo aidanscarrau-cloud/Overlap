@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Upgrade, usePro } from "../Pro";
 import { useMemo, useState } from "react";
 import { useApp } from "../AppProvider";
@@ -70,6 +71,11 @@ function MatchEditor({ match, date }: { match: Match | null; date?: string }) {
         </div>
       )}
       {tab === "live" && match && <LiveConsole m={match} />}
+      {match && match.status === "scheduled" && match.date >= isoInDays(-1) && (
+        <Link className="btn sm md-day-link" href={`/matchday/${match.id}`} onClick={() => close()}>
+          Open the match day screen →
+        </Link>
+      )}
       {tab === "details" && <DetailsForm match={match} date={date} onDone={() => (close(), refresh())} />}
       {tab === "squad" && match && <SquadPicker match={match} />}
       {tab === "result" && match && <ResultForm match={match} />}
