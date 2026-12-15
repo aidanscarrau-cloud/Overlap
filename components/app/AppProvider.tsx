@@ -155,6 +155,11 @@ export function AppProvider({ data: serverData, initialTeam, children }: { data:
     if (!c?.name) return;
     document.cookie = lastClubCookie({ name: c.name, logo: c.logo_url ?? null, primary: c.brand_primary ?? DEFAULT_BRAND.primary, accent: c.brand_accent ?? DEFAULT_BRAND.accent });
   }, [data.club]);
+  // Remember this person's real role in this club, so the next page load can skip data a family never sees
+  // (lib/data.ts). Only a speed hint: the database still decides what anyone can see.
+  useEffect(() => {
+    document.cookie = `overlap-role=${serverData.club.id}:${serverData.role}; path=/; max-age=31536000; samesite=lax`;
+  }, [serverData.club.id, serverData.role]);
   const supabase = useMemo(() => createClient(), []);
   const [teamId, setTeamId] = useState<string | null>(initialTeam);
   const team = data.teams.find((t) => t.id === teamId) ?? data.teams.find((t) => data.myTeamIds.includes(t.id)) ?? data.teams[0] ?? null;

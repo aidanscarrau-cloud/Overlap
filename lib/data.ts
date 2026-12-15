@@ -55,8 +55,12 @@ export async function getClubData(): Promise<ClubData> {
     .order("created_at");
 
   // Everything for one club, fetched in parallel. Row level security limits what comes back.
-  const loadClub = (clubId: string) =>
-    Promise.all([
+  // "lean": for parents and players, skip what families never see whatever the club's settings (line-ups,
+  // fitness, trials, video analysis). The database would send those back empty anyway; skipping them saves
+  // about 15 requests on every page.
+  const loadClub = (clubId: string, lean = false) => {
+    const staffOnly = <T,>(q: T): T => (lean ? (Promise.resolve({ data: [], error: null }) as unknown as T) : q);
+    return Promise.all([
       supabase.from("teams").select("id,club_id,name,age_group,coach_name,logo_url").eq("club_id", clubId).order("created_at"),
       loadPlayers(supabase, clubId),
       supabase.from("drills").select("id,club_id,name,category,minutes,player_count,area,description,points,diagram").eq("club_id", clubId).order("created_at"),
@@ -94,31 +98,31 @@ export async function getClubData(): Promise<ClubData> {
       loadChatAccess(supabase, clubId),
       supabase.rpc("chat_overview", { p_club: clubId }),
       supabase.from("clubs").select("brand_primary,brand_accent").eq("id", clubId).maybeSingle(),
-      supabase.from("team_lineups").select("team_id,format,formation,slots").eq("club_id", clubId),
-      supabase.from("fitness_test_days").select("id,team_id,date,title,tests,notes").eq("club_id", clubId).order("date"),
-      supabase.from("fitness_results").select("id,team_id,test_day_id,player_id,test_key,attempt,value,tested_on").eq("club_id", clubId).order("tested_on"),
-      supabase.from("fitness_bands").select("test_key,age_group,typical_low,typical_high").eq("club_id", clubId),
+      staffOnly(supabase.from("team_lineups").select("team_id,format,formation,slots").eq("club_id", clubId)),
+      staffOnly(supabase.from("fitness_test_days").select("id,team_id,date,title,tests,notes").eq("club_id", clubId).order("date")),
+      staffOnly(supabase.from("fitness_results").select("id,team_id,test_day_id,player_id,test_key,attempt,value,tested_on").eq("club_id", clubId).order("tested_on")),
+      staffOnly(supabase.from("fitness_bands").select("test_key,age_group,typical_low,typical_high").eq("club_id", clubId)),
       supabase.from("player_injuries").select("*").eq("club_id", clubId).order("occurred_on", { ascending: false }),
-      supabase.from("trials").select("*").eq("club_id", clubId).order("created_at", { ascending: false }),
-      supabase.from("trial_dates").select("id,trial_id,date,start_time,end_time,location").eq("club_id", clubId).order("date"),
-      supabase.from("trial_applicants").select("*").eq("club_id", clubId).order("full_name"),
-      supabase.from("trial_attendance").select("applicant_id,date_id").eq("club_id", clubId),
-      supabase.from("trial_ratings").select("id,applicant_id,date_id,rated_by,rated_by_name,rating,notes,updated_at").eq("club_id", clubId),
+      staffOnly(supabase.from("trials").select("*").eq("club_id", clubId).order("created_at", { ascending: false })),
+      staffOnly(supabase.from("trial_dates").select("id,trial_id,date,start_time,end_time,location").eq("club_id", clubId).order("date")),
+      staffOnly(supabase.from("trial_applicants").select("*").eq("club_id", clubId).order("full_name")),
+      staffOnly(supabase.from("trial_attendance").select("applicant_id,date_id").eq("club_id", clubId)),
+      staffOnly(supabase.from("trial_ratings").select("id,applicant_id,date_id,rated_by,rated_by_name,rating,notes,updated_at").eq("club_id", clubId)),
       supabase.from("clubs").select("plan").eq("id", clubId).maybeSingle(),
       // Profile pictures of everyone this person can see (only after update 32).
       supabase.from("profiles").select("id,avatar_url").not("avatar_url", "is", null),
       // Match reviews and player reports (only after update 33).
       supabase.from("match_reviews").select("*").eq("club_id", clubId),
       supabase.from("match_reports").select("*").eq("club_id", clubId),
-      supabase.from("teams").select("id,match_ai").eq("club_id", clubId),
-      supabase.from("match_videos").select("match_id,url").eq("club_id", clubId),
+      staffOnly(supabase.from("teams").select("id,match_ai").eq("club_id", clubId)),
+      staffOnly(supabase.from("match_videos").select("match_id,url").eq("club_id", clubId)),
       // Automatic stats from match video (only after update 34).
-      supabase.from("match_video_jobs").select("id,match_id,status,progress,message,file_name,file_size,our_team,results,created_at,updated_at").eq("club_id", clubId).order("created_at", { ascending: false }),
+      staffOnly(supabase.from("match_video_jobs").select("id,match_id,status,progress,message,file_name,file_size,our_team,results,created_at,updated_at").eq("club_id", clubId).order("created_at", { ascending: false })),
       // Goal scorers for families, who can't see the whole squad (only after update 35).
       supabase.rpc("match_scorers"),
-      supabase.from("match_video_jobs").select("id,numbers").eq("club_id", clubId),
-      supabase.from("teams").select("id,video_ai").eq("club_id", clubId),
-      supabase.from("teams").select("id,training_opt_in").eq("club_id", clubId),
+      staffOnly(supabase.from("match_video_jobs").select("id,numbers").eq("club_id", clubId)),
+      staffOnly(supabase.from("teams").select("id,video_ai").eq("club_id", clubId)),
+      staffOnly(supabase.from("teams").select("id,training_opt_in").eq("club_id", clubId)),
       supabase.from("clubs").select("owner_id").eq("id", clubId).maybeSingle(),
       supabase.from("clubs").select("ground_name,ground_lat,ground_lon").eq("id", clubId).maybeSingle(),
       supabase.from("moments").select("id,player_id,kind,match_id,goal_id,headline,detail,created_at").eq("club_id", clubId).order("created_at", { ascending: false }).limit(60),
@@ -126,9 +130,12 @@ export async function getClubData(): Promise<ClubData> {
       supabase.from("matches").select("id,live_state").eq("club_id", clubId).not("live_state", "is", null),
       supabase.from("player_away").select("id,player_id,from_date,to_date,note").eq("club_id", clubId).gte("to_date", new Date(Date.now() - 864e5).toISOString().slice(0, 10)).order("from_date"),
     ]);
+  };
 
   // If we already know which club to show, load it at the same time as the memberships.
-  const [memsRes, guessed] = await Promise.all([memsQuery, wanted ? loadClub(wanted) : Promise.resolve(null)]);
+  const hint = jar.get("overlap-role")?.value ?? "";
+  const leanHint = !!wanted && (hint === `${wanted}:parent` || hint === `${wanted}:player`);
+  const [memsRes, guessed] = await Promise.all([memsQuery, wanted ? loadClub(wanted, leanHint) : Promise.resolve(null)]);
   if (memsRes.error) throw memsRes.error;
   const mems = (memsRes.data ?? []) as unknown as MemRow[];
   if (!mems.length) redirect("/onboarding");
@@ -136,7 +143,10 @@ export async function getClubData(): Promise<ClubData> {
   const clubId = mine.club_id;
 
   const [teams, players, drills, sessions, attendance, members, memberTeams, memberPlayers, playerTeams, rolePerms, playerNotes, sessionNotes, announcements, replies, loads, evaluations, goals, goalUpdates, profile, inbox, prefs, matches, matchPlayers, matchReplies, selfReviews, chatAllowed, chats, brand, lineups, fitnessDays, fitnessResults, fitnessBands, injuries, trials, trialDates, trialApplicants, trialAttendance, trialRatings, planRow, avatarRows, reviewRows, reportRows, aiRow, videoRows, videoJobs, scorerRows, numberRows, videoAiRows, trainingRows, ownerRow, groundRow, momentRows, potmRows, liveRows, awayRows] =
-    guessed && mine.club_id === wanted ? guessed : await loadClub(clubId);
+    // Use the early load unless it was for another club, or skipped staff data for someone who is now staff.
+    guessed && mine.club_id === wanted && !(leanHint && mine.role !== "parent" && mine.role !== "player")
+      ? guessed
+      : await loadClub(clubId, mine.role === "parent" || mine.role === "player");
   for (const r of [teams, players, drills, sessions, attendance, members, memberTeams, memberPlayers, playerTeams, rolePerms, playerNotes, sessionNotes, announcements, replies, loads, evaluations, goals, goalUpdates]) if (r.error) throw r.error;
 
   const teamsByMember = new Map<string, string[]>();
