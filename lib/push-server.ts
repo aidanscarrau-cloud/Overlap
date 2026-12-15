@@ -70,16 +70,25 @@ export async function sendPending(siteUrl: string): Promise<Result> {
   if (!db || !none.configured) return none;
   siteUrl = (process.env.SITE_URL || siteUrl).replace(/\/$/, "");
 
-  // Only recent ones: an old message arriving days late is worse than none.
-  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-  const { data: pending, error } = await db
-    .from("notifications")
-    .select("id,user_id,club_id,kind,title,body,url,dedupe")
-    .is("pushed_at", null)
-    .gte("created_at", since)
-    .order("created_at")
-    .limit(500);
-  if (error) throw error;
+  // Only recent ones: an old message arriving days late is worse than none. They're claimed (marked as taken)
+  // before sending (update 62), so if two sends run at once nobody gets the same notification twice.
+  let claimed = true;
+  let pending: Pending[] | null = null;
+  const c = await db.rpc("claim_notifications", { p_limit: 500 });
+  if (!c.error) pending = (c.data ?? []) as Pending[];
+  else if (/claim_notifications/.test(c.error.message)) {
+    claimed = false; // before update 62
+    const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const { data, error } = await db
+      .from("notifications")
+      .select("id,user_id,club_id,kind,title,body,url,dedupe")
+      .is("pushed_at", null)
+      .gte("created_at", since)
+      .order("created_at")
+      .limit(500);
+    if (error) throw error;
+    pending = (data ?? []) as Pending[];
+  } else throw c.error;
   if (!pending?.length) return none;
 
   const users = [...new Set(pending.map((p) => p.user_id))];
@@ -187,7 +196,7 @@ export async function sendPending(siteUrl: string): Promise<Result> {
   }
 
   // Mark everything we looked at, sent or not, so nothing is sent twice.
-  await db.from("notifications").update({ pushed_at: new Date().toISOString() }).in("id", pending.map((p) => p.id));
+  if (!claimed) await db.from("notifications").update({ pushed_at: new Date().toISOString() }).in("id", pending.map((p) => p.id));
   if (dead.size) await db.from("push_subscriptions").delete().in("endpoint", [...dead]);
   return { sent, emailed, skipped, removed: dead.size, configured: true };
 }

@@ -99,3 +99,14 @@ Upgrade the live project to **Supabase Pro** for daily backups, before relying o
 |---|---|---|
 | Error alerts | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_DSN` | Free Sentry project (Next.js). No personal data is sent. |
 | "Are you human?" check | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Free Cloudflare Turnstile widget, on the trial and contact forms. |
+
+## Instant notifications (update 62)
+
+The database calls the website the moment notifications are created (`push_hook` table, using Supabase's
+`pg_net`). It points at the live site. On a **staging** project, point it at the staging site instead:
+
+```sql
+update public.push_hook set url = 'https://<your staging site>/api/push/hook' where id = 1;
+```
+
+If the site's address ever changes (a custom domain), update the live row the same way.
