@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { HealthCheck } from "../club/HealthCheck";
+import { QuietHours } from "../club/QuietHours";
 import { sameName } from "@/lib/names";
 import { useApp } from "../AppProvider";
 import { Upgrade, usePro } from "../Pro";
@@ -48,6 +49,7 @@ export function ClubPage() {
         {isAdmin && <ClubSettings />}
         {isAdmin && <OwnerCard />}
         {isAdmin && <GroundCard />}
+        {isAdmin && <QuietHours />}
         {isAdmin && <SampleDataCard />}
         {isAdmin && <TeamsCard />}
         {isAdmin && <RolesCard />}

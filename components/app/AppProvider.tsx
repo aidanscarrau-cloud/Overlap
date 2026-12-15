@@ -1,5 +1,6 @@
 "use client";
 
+import { pingPush } from "@/lib/push-client";
 import { ViewAsBanner } from "./ViewAs";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -93,6 +94,16 @@ export function AppProvider({ data: serverData, initialTeam, children }: { data:
   // Local copy so changes show instantly; replaced whenever fresh data arrives from the server.
   const [realData, setData] = useState(serverData);
   useEffect(() => setData(serverData), [serverData]);
+  // Opening the app also sends anything waiting (held overnight, or a send that went missing). At most every
+  // 10 minutes per person; the database's own 10-minute check (update 63) normally does this already.
+  useEffect(() => {
+    try {
+      const last = Number(localStorage.getItem("overlap-flush") || 0);
+      if (Date.now() - last < 10 * 60 * 1000) return;
+      localStorage.setItem("overlap-flush", String(Date.now()));
+    } catch {}
+    pingPush();
+  }, []);
   // "View as": a club admin can see the app as a parent, player or coach would. Only the screens change;
   // the admin's real account is still the one saving anything.
   const [viewAs, setViewAsState] = useState<ViewAs | null>(null);

@@ -1792,3 +1792,4 @@ button.pl-slot:not([data-empty]){cursor:grab}
 .welcome-step a{color:var(--accent-text);font-weight:600}
 .welcome.nudge{grid-template-columns:auto 1fr auto;align-items:center;border-top-width:1px;padding:10px 12px}
 .welcome-ic{font-size:20px}
+.quiet-row{display:grid;grid-template-columns:repeat(2,minmax(0,160px));gap:10px}
