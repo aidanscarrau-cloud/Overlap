@@ -61,6 +61,8 @@ type Ctx = {
   open: (s: Sheet) => void;
   close: () => void;
   toast: (msg: string) => void;
+  /** Delete with Undo: hides at once, deletes after 7 seconds unless undone. */
+  later: (o: { message: string; hide: (d: ClubData) => ClubData; run: () => PromiseLike<{ error: unknown }> }) => void;
   supabase: ReturnType<typeof createClient>;
   /** Change what's on screen straight away; the next refresh replaces it with the saved data. */
   patch: (fn: (d: ClubData) => ClubData) => void;
@@ -220,12 +222,68 @@ export function AppProvider({ data: serverData, initialTeam, children }: { data:
 
   const [sheet, setSheet] = useState<Sheet>(null);
   const [toastMsg, setToastMsg] = useState("");
+  const [toastAction, setToastAction] = useState<{ label: string; run: () => void } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const toast = useCallback((msg: string) => {
     setToastMsg(msg);
+    setToastAction(null);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setToastMsg(""), 2400);
   }, []);
+
+  /* Deleting with a way back: the item disappears at once and a toast offers Undo; the real delete runs after
+   * 7 seconds. So Undo truly brings it back, and nobody is told about a cancellation that was undone. A second
+   * delete, or leaving the page, sends the waiting one straight away. */
+  const pendingDelete = useRef<{ run: () => PromiseLike<{ error: unknown }>; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const commitPending = useCallback(async () => {
+    const p = pendingDelete.current;
+    if (!p) return;
+    pendingDelete.current = null;
+    clearTimeout(p.timer);
+    const { error } = await p.run();
+    if (error) {
+      setToastMsg(`That didn't work: ${error instanceof Error ? error.message : (error as { message?: string })?.message ?? "please try again"}`);
+      setToastAction(null);
+      router.refresh();
+    } else router.refresh();
+    pingPush();
+  }, [router]);
+  useEffect(() => {
+    const flush = () => void commitPending();
+    window.addEventListener("pagehide", flush);
+    return () => window.removeEventListener("pagehide", flush);
+  }, [commitPending]);
+  const later = useCallback(
+    (o: { message: string; hide: (d: ClubData) => ClubData; run: () => PromiseLike<{ error: unknown }> }) => {
+      void commitPending();
+      let before: ClubData | null = null;
+      setData((d) => {
+        before = d;
+        return o.hide(d);
+      });
+      const t = setTimeout(() => void commitPending(), 7000);
+      pendingDelete.current = { run: o.run, timer: t };
+      setToastMsg(o.message);
+      setToastAction({
+        label: "Undo",
+        run: () => {
+          if (pendingDelete.current?.timer === t) {
+            clearTimeout(t);
+            pendingDelete.current = null;
+            if (before) setData(before);
+          }
+          setToastMsg("");
+          setToastAction(null);
+        },
+      });
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        setToastMsg("");
+        setToastAction(null);
+      }, 7000);
+    },
+    [commitPending],
+  );
 
   // The background worker is what shows notifications on this device.
   useEffect(() => {
@@ -266,6 +324,7 @@ export function AppProvider({ data: serverData, initialTeam, children }: { data:
     open: setSheet,
     close: () => setSheet(null),
     toast,
+    later,
     supabase,
     patch: (fn) => setData((d) => fn(d)),
     refresh: () => router.refresh(),
@@ -283,8 +342,13 @@ export function AppProvider({ data: serverData, initialTeam, children }: { data:
         <OfflineBanner />
       {children}
       {toastMsg && (
-        <div className="toast" role="status">
+        <div className={`toast${toastAction ? " has-action" : ""}`} role="status">
           {toastMsg}
+          {toastAction && (
+            <button type="button" className="toast-action" onClick={toastAction.run}>
+              {toastAction.label}
+            </button>
+          )}
         </div>
       )}
       </div>

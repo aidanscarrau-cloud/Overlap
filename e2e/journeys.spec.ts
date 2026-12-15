@@ -47,6 +47,22 @@ test("admin: home works and a training session can be planned", async ({ page })
   await expect(page.getByText(title).first()).toBeVisible();
 });
 
+test("deleting a session can be undone", async ({ page }) => {
+  const s = state();
+  await signIn(page, s.admin.email, s.admin.password);
+  await useClub(page, s.clubId);
+  await page.goto("/sessions");
+  const title = `E2E session ${s.run}`;
+  await page.getByText(title).first().click();
+  await page.getByRole("button", { name: /^Delete/ }).first().click();
+  await page.getByRole("button", { name: "Click again to confirm" }).click();
+  await expect(page.locator(".toast")).toContainText("Session deleted");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.waitForTimeout(8000); // past the moment it would have been deleted
+  await page.reload();
+  await expect(page.getByText(title).first()).toBeVisible();
+});
+
 test("admin: adding a player works (this broke after update 38)", async ({ page }) => {
   const s = state();
   await signIn(page, s.admin.email, s.admin.password);
@@ -210,7 +226,8 @@ test("wet weather calls off a day's training and tells families once", async ({ 
   await page.getByRole("button", { name: /Wet weather/ }).first().click();
   page.on("dialog", (d) => d.accept());
   await page.getByRole("button", { name: /Cancel \d+ and tell families/ }).click();
-  await expect(page.locator(".toast")).toContainText(/Done\./);
+  await expect(page.locator(".toast")).toContainText(/Called off/);
+  await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
 });
 
 test("volunteer roster: a coach adds jobs and a parent takes one", async ({ browser }) => {

@@ -12,7 +12,7 @@ import { errMsg } from "@/lib/format";
 import type { Position, Status } from "@/lib/types";
 
 export function PlayerSheet({ id }: { id: string | null }) {
-  const { data, team, squad, can, canDo, manages, playerRate, supabase, refresh, close, toast } = useApp();
+  const { data, team, squad, can, canDo, manages, playerRate, supabase, refresh, close, toast, later } = useApp();
   const p = id ? data.players.find((x) => x.id === id) : null;
   const [d, setD] = useState(() =>
     p
@@ -55,16 +55,15 @@ export function PlayerSheet({ id }: { id: string | null }) {
     refresh();
   }
 
-  async function remove() {
-    setBusy(true);
-    const { error } = await supabase.from("players").delete().eq("id", p!.id);
-    if (error) {
-      setBusy(false);
-      return toast(errMsg(error));
-    }
-    toast("Player removed");
+  // Can be undone for a few seconds.
+  function remove() {
+    const id = p!.id;
     close();
-    refresh();
+    later({
+      message: `${p!.full_name} removed`,
+      hide: (x) => ({ ...x, players: x.players.filter((pl) => pl.id !== id) }),
+      run: () => supabase.from("players").delete().eq("id", id),
+    });
   }
 
   return (

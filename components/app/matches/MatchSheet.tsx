@@ -79,7 +79,7 @@ function MatchEditor({ match, date }: { match: Match | null; date?: string }) {
 }
 
 function DetailsForm({ match, date, onDone }: { match: Match | null; date?: string; onDone: () => void }) {
-  const { team, supabase, toast } = useApp();
+  const { team, supabase, toast, later, close } = useApp();
   const [d, setD] = useState<Draft>(() =>
     match
       ? {
@@ -124,12 +124,15 @@ function DetailsForm({ match, date, onDone }: { match: Match | null; date?: stri
     toast(match ? "Match saved" : "Match added");
     onDone();
   }
-  async function remove() {
-    const { error } = await supabase.from("matches").delete().eq("id", match!.id);
-    if (error) return toast(errMsg(error));
-    pingPush();
-    toast("Match deleted");
-    onDone();
+  // Can be undone for a few seconds; families are only told once it's final.
+  function remove() {
+    const id = match!.id;
+    close();
+    later({
+      message: "Match deleted",
+      hide: (x) => ({ ...x, matches: x.matches.filter((m) => m.id !== id) }),
+      run: () => supabase.from("matches").delete().eq("id", id),
+    });
   }
 
   return (

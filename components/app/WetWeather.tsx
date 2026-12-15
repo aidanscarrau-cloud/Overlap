@@ -3,8 +3,7 @@
 import { useMemo, useState } from "react";
 import { useApp } from "./AppProvider";
 import { Modal } from "./fitness/Fitness";
-import { pingPush } from "@/lib/push-client";
-import { errMsg, isoInDays, todayIso } from "@/lib/format";
+import { isoInDays, todayIso } from "@/lib/format";
 
 /* Wet weather: the council closes the grounds, so a day's training (and home games) are called off for every
  * team at once. Everything on that day is grouped by ground; families get one message with just their own
@@ -35,7 +34,7 @@ export function WetWeatherButton({ className = "btn" }: { className?: string }) 
 }
 
 function WetWeather({ onClose }: { onClose: () => void }) {
-  const { data, canDo, supabase, toast, refresh } = useApp();
+  const { data, canDo, supabase, later } = useApp();
   const today = todayIso();
   const tName = (id: string) => data.teams.find((t) => t.id === id)?.name ?? "";
   const all = useMemo<(Item & { date: string })[]>(
@@ -57,8 +56,6 @@ function WetWeather({ onClose }: { onClose: () => void }) {
   // Away games are the home club's call, so they start unticked.
   const [off, setOff] = useState<Set<string>>(() => new Set(all.filter((i) => i.away).map((i) => i.id)));
   const [reason, setReason] = useState("Wet weather: the grounds are closed.");
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
 
   const grounds = new Map<string, Item[]>();
   items.forEach((i) => grounds.set(i.ground || "No ground set", [...(grounds.get(i.ground || "No ground set") ?? []), i]));
@@ -74,25 +71,24 @@ function WetWeather({ onClose }: { onClose: () => void }) {
   const dayName = (d: string) => (d === today ? "Today" : d === isoInDays(1) ? "Tomorrow" : new Date(d + "T12:00").toLocaleDateString("en-AU", { weekday: "short", day: "numeric" }));
   const what = [nS ? `${nS} training session${nS === 1 ? "" : "s"}` : "", nM ? `${nM} game${nM === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ");
 
-  async function go() {
+  function go() {
     if (!chosen.length) return;
     const when = dayName(day) === "Today" || dayName(day) === "Tomorrow" ? dayName(day).toLowerCase() : `on ${dayName(day)}`;
-    if (!confirm(`Cancel ${what} ${when} and tell every family affected? This can't be undone.`)) return;
-    setBusy(true);
-    setErr("");
-    const { data: r, error } = await supabase.rpc("wet_weather_cancel", {
-      p_sessions: chosen.filter((i) => i.kind === "session").map((i) => i.id),
-      p_matches: chosen.filter((i) => i.kind === "match").map((i) => i.id),
-      p_reason: reason.trim(),
-    });
-    setBusy(false);
-    // Shown in the sheet: a toast would sit behind it.
-    if (error) return setErr(/wet_weather_cancel/.test(error.message) ? "This needs the latest database update (56)." : errMsg(error));
-    pingPush();
-    const res = r as { sessions: number; matches: number; told: number };
-    toast(`Done. ${res.told} ${res.told === 1 ? "person has" : "people have"} been told.`);
-    refresh();
+    if (!confirm(`Cancel ${what} ${when} and tell every family affected? You'll have a few seconds to undo.`)) return;
+    const sIds = new Set(chosen.filter((i) => i.kind === "session").map((i) => i.id));
+    const mIds = new Set(chosen.filter((i) => i.kind === "match").map((i) => i.id));
+    const why = reason.trim();
     onClose();
+    // Families are only told once the few seconds for Undo have passed.
+    later({
+      message: `Called off ${what}. Families will be told.`,
+      hide: (x) => ({
+        ...x,
+        sessions: x.sessions.filter((s) => !sIds.has(s.id)),
+        matches: x.matches.map((m) => (mIds.has(m.id) ? { ...m, status: "postponed" as const } : m)),
+      }),
+      run: () => supabase.rpc("wet_weather_cancel", { p_sessions: [...sIds], p_matches: [...mIds], p_reason: why }),
+    });
   }
 
   return (
@@ -100,8 +96,8 @@ function WetWeather({ onClose }: { onClose: () => void }) {
       title="🌧️ Wet weather"
       onClose={onClose}
       foot={
-        <button className="btn primary" type="button" disabled={busy || !chosen.length} onClick={go}>
-          {busy ? "Cancelling…" : chosen.length ? `Cancel ${chosen.length} and tell families` : "Nothing chosen"}
+        <button className="btn primary" type="button" disabled={!chosen.length} onClick={go}>
+          {chosen.length ? `Cancel ${chosen.length} and tell families` : "Nothing chosen"}
         </button>
       }
     >
@@ -146,11 +142,6 @@ function WetWeather({ onClose }: { onClose: () => void }) {
           <span>Message to families</span>
           <textarea className="input" rows={2} maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} />
         </label>
-        {err && (
-          <p className="wet-err" role="alert">
-            {err}
-          </p>
-        )}
         {chosen.length > 0 && (
           <p className="wet-sum">
             This calls off {what}. Training sessions are removed; games are marked postponed.

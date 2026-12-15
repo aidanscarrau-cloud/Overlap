@@ -34,7 +34,7 @@ export function seriesDates(first: string, repeat: Repeat, until: string) {
 }
 
 export function SessionSheet({ id, date, copyFrom, tab: startTab }: { id: string | null; date?: string; copyFrom?: string; tab?: "plan" | "attendance" | "notes" }) {
-  const { data, team, drillMap, squad, attendedSet, repliesFor, can, canDo, supabase, refresh, close, toast, open, patch } = useApp();
+  const { data, team, drillMap, squad, attendedSet, repliesFor, can, canDo, supabase, refresh, close, toast, open, patch, later } = useApp();
   const planTeams = data.teams.filter((t) => canDo("sessions.edit", t.id));
   const existing = id ? data.sessions.find((s) => s.id === id) : null;
   const source = existing ?? (copyFrom ? data.sessions.find((s) => s.id === copyFrom) : null);
@@ -173,30 +173,27 @@ export function SessionSheet({ id, date, copyFrom, tab: startTab }: { id: string
     return pick(d as unknown as Record<string, unknown>) !== pick(existing as unknown as Record<string, unknown>);
   }
 
-  async function remove() {
-    setBusy(true);
-    const { error } = await supabase.from("sessions").delete().eq("id", d.id!);
-    if (error) {
-      setBusy(false);
-      return toast(errMsg(error));
-    }
-    pingPush();
-    toast("Session deleted");
+  // Deleting can be undone for a few seconds (the toast's Undo); families are only told once it's final.
+  function remove() {
+    const id = d.id!;
     close();
-    refresh();
+    later({
+      message: "Session deleted",
+      hide: (x) => ({ ...x, sessions: x.sessions.filter((s) => s.id !== id) }),
+      run: () => supabase.from("sessions").delete().eq("id", id),
+    });
   }
 
-  async function removeFollowing() {
-    setBusy(true);
-    const { data: n, error } = await supabase.rpc("delete_session_series", { p_session: d.id! });
-    if (error) {
-      setBusy(false);
-      return toast(errMsg(error));
-    }
-    pingPush();
-    toast(`${n} sessions deleted`);
+  function removeFollowing() {
+    const id = d.id!;
+    const series = existing?.series_id ?? null;
+    const from = d.date;
     close();
-    refresh();
+    later({
+      message: "Sessions deleted",
+      hide: (x) => ({ ...x, sessions: x.sessions.filter((s) => !(s.id === id || (series && s.series_id === series && s.date >= from))) }),
+      run: () => supabase.rpc("delete_session_series", { p_session: id }),
+    });
   }
 
   if (existing && !canPlan && !canAttend) return <SessionReadOnly id={existing.id} />;

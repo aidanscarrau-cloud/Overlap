@@ -617,7 +617,7 @@ function MembersCard() {
 }
 
 function MemberRow({ m, editable }: { m: Member; editable: boolean }) {
-  const { data, supabase, refresh, toast } = useApp();
+  const { data, supabase, refresh, toast, later } = useApp();
   const [busy, setBusy] = useState(false);
   const teamNames = data.teams
     .filter((t) => m.team_ids.includes(t.id))
@@ -678,14 +678,13 @@ function MemberRow({ m, editable }: { m: Member; editable: boolean }) {
               .eq("team_id", teamId),
       on ? "Team added" : "Team removed",
     );
-  async function remove() {
-    const { error } = await supabase
-      .from("memberships")
-      .delete()
-      .eq("id", m.id);
-    if (error) return toast(errMsg(error));
-    toast(`${m.full_name} removed from the club`);
-    refresh();
+  // Can be undone for a few seconds (removing someone also clears their chats, so it waits).
+  function remove() {
+    later({
+      message: `${m.full_name} removed from the club`,
+      hide: (x) => ({ ...x, members: x.members.filter((mm) => mm.id !== m.id) }),
+      run: () => supabase.from("memberships").delete().eq("id", m.id),
+    });
   }
 
   const summary = [

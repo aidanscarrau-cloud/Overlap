@@ -68,7 +68,7 @@ export function Announcements() {
 }
 
 export function AnnouncementItem({ a, compact }: { a: Announcement; compact?: boolean }) {
-  const { data, isAdmin, supabase, refresh, toast } = useApp();
+  const { data, isAdmin, supabase, refresh, toast, later } = useApp();
   const mine = a.author_id === data.userId;
   const teamName = a.team_id ? data.teams.find((t) => t.id === a.team_id)?.name : null;
   async function setPinned(pinned: boolean) {
@@ -77,11 +77,13 @@ export function AnnouncementItem({ a, compact }: { a: Announcement; compact?: bo
     toast(pinned ? "Pinned to the top" : "Unpinned");
     refresh();
   }
-  async function remove() {
-    const { error } = await supabase.from("announcements").delete().eq("id", a.id);
-    if (error) return toast(errMsg(error));
-    toast("Announcement deleted");
-    refresh();
+  // Can be undone for a few seconds.
+  function remove() {
+    later({
+      message: "Announcement deleted",
+      hide: (x) => ({ ...x, announcements: x.announcements.filter((n) => n.id !== a.id) }),
+      run: () => supabase.from("announcements").delete().eq("id", a.id),
+    });
   }
   return (
     <article className={`news-item${a.pinned ? " pinned" : ""}${compact ? " compact" : ""}`}>
