@@ -369,6 +369,6 @@ export async function matchGraphic(kind: GraphicKind, d: GraphicData) {
       { name: "Body", data: bodyFont, weight: 500, style: "normal" },
       { name: "Body", data: bodySemi, weight: 600, style: "normal" },
     ],
-    headers: { "Cache-Control": "private, no-store" },
+    headers: { "Cache-Control": "private, max-age=120" },
   });
 }

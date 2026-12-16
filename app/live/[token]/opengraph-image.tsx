@@ -15,8 +15,9 @@ export default async function Image({ params }: { params: Promise<{ token: strin
   return ogCard({
     kicker: m.state ? "Live now" : m.status === "played" ? "Full time" : "Live score",
     club: m.club, logo: m.logo, primary: m.primary, accent: m.accent,
-    title: `${m.team} vs ${m.opponent}`,
-    sub: m.state || m.status === "played" ? `${m.our} – ${m.their}` : "The score and the goals as they happen.",
+    // Home team first, like the scoreboard.
+    title: m.home_away === "away" ? `${m.opponent} vs ${m.team}` : `${m.team} vs ${m.opponent}`,
+    sub: m.state || m.status === "played" ? (m.home_away === "away" ? `${m.their} – ${m.our}` : `${m.our} – ${m.their}`) : "The score and the goals as they happen.",
     action: "Follow live",
   });
 }

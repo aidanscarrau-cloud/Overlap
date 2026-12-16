@@ -10,7 +10,7 @@ import type { Match } from "@/lib/types";
 type Kind = "fixture" | "lineup" | "goal" | "result" | "potm";
 const LABEL: Record<Kind, string> = { fixture: "Match day", lineup: "Starting XI", goal: "Goal", result: "Full time", potm: "Player of the match" };
 
-export function MatchGraphics({ m, hasLineup }: { m: Match; hasLineup: boolean }) {
+export function MatchGraphics({ m, hasLineup, lineupKey = "" }: { m: Match; hasLineup: boolean; lineupKey?: string }) {
   const { toast } = useApp();
   const [busy, setBusy] = useState<Kind | "all" | null>(null);
   const played = m.status === "played" || m.our_score != null;
@@ -22,7 +22,7 @@ export function MatchGraphics({ m, hasLineup }: { m: Match; hasLineup: boolean }
     ...(m.potm_player_id ? (["potm"] as Kind[]) : []),
   ];
   // A new picture whenever the match changes, so a phone doesn't share an old score.
-  const v = [m.our_score, m.their_score, m.potm_player_id, m.formation, m.live_state, m.kickoff, m.venue].join("-");
+  const v = [m.our_score, m.their_score, m.potm_player_id, m.formation, m.live_state, m.kickoff, m.venue, lineupKey].join("-");
   const url = (k: Kind) => `/api/graphics/${m.id}/${k}?v=${encodeURIComponent(v)}`;
   const name = (k: Kind) => fileName(`${m.opponent} ${LABEL[k]}`);
 

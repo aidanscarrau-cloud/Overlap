@@ -126,7 +126,7 @@ export function MatchDay({ id }: { id: string }) {
         </section>
       </div>
 
-      {canEdit && <MatchGraphics m={m} hasLineup={bySlot.size > 0} />}
+      {canEdit && <MatchGraphics m={m} hasLineup={bySlot.size > 0} lineupKey={lineupKey(rows)} />}
 
       {canEdit && (m.status === "scheduled" || m.live_state) && (
         <section className="md-day-card">
@@ -139,4 +139,12 @@ export function MatchDay({ id }: { id: string }) {
       )}
     </div>
   );
+}
+
+/** A short fingerprint of the line-up, so a changed line-up makes a fresh graphic. */
+function lineupKey(rows: { player_id: string; role: string; slot: number | null }[]) {
+  const str = rows.map((r) => `${r.player_id}${r.role}${r.slot ?? ""}`).sort().join("");
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
 }

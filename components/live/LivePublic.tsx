@@ -58,7 +58,7 @@ export function LivePublic({ token, initial }: { token: string; initial: PublicL
     if (e.kind === "ht") return { min: "HT", icon: "", text: "Half time", ours: null, score: sc(e) };
     if (e.kind === "second_half") return { min, icon: "", text: "Second half under way", ours: null, score: "" };
     if (e.kind === "ft") return { min: "FT", icon: "", text: "Full time", ours: null, score: sc(e) };
-    return { min, icon: "", text: "Kick-off", ours: null, score: "" };
+    return { min: "KO", icon: "", text: "Kick-off", ours: null, score: "" };
   };
 
   return (

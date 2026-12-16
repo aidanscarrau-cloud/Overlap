@@ -83,4 +83,8 @@ $$;
 revoke execute on function public.public_live(text) from public;
 grant execute on function public.public_live(text) to anon, authenticated;
 
+-- Tidy-up: a team's style setting (update 66) is for signed-in people only.
+revoke execute on function public.team_style(uuid) from public, anon;
+grant execute on function public.team_style(uuid) to authenticated;
+
 notify pgrst, 'reload schema';
