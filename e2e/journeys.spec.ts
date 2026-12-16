@@ -313,3 +313,9 @@ test("setup: admins get a members health check and families a welcome card", asy
   await expect(parent.locator("#welcome-h")).toHaveCount(0);
   await parent.close();
 });
+
+test("a made-up live score link shows nothing", async ({ page }) => {
+  await page.goto("/live/not-a-real-link-not-a-real-link");
+  await expect(page.getByRole("heading", { name: "Link not found" })).toBeVisible();
+  await expect(page).toHaveURL(/\/live\//); // public: no sign-in redirect
+});

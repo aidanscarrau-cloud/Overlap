@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useApp } from "../AppProvider";
 import { Pitch } from "./Pitch";
 import { MatchGraphics } from "./Graphics";
+import { ShareLive } from "./ShareLive";
 import { LiveConsole } from "./Live";
 import { Weather } from "../Weather";
 import { RemindButton } from "../RemindButton";
@@ -133,6 +134,7 @@ export function MatchDay({ id }: { id: string }) {
             <h2>Live score</h2>
           </div>
           {isToday || m.live_state ? <LiveConsole m={m} /> : <p className="muted md-day-note">The live score opens on match day.</p>}
+          <ShareLive m={m} />
         </section>
       )}
     </div>
