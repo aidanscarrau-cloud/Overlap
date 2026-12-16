@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useApp } from "../AppProvider";
 import { Pitch } from "./Pitch";
+import { MatchGraphics } from "./Graphics";
 import { LiveConsole } from "./Live";
 import { Weather } from "../Weather";
 import { RemindButton } from "../RemindButton";
@@ -123,6 +124,8 @@ export function MatchDay({ id }: { id: string }) {
           )}
         </section>
       </div>
+
+      {canEdit && <MatchGraphics m={m} hasLineup={bySlot.size > 0} />}
 
       {canEdit && (m.status === "scheduled" || m.live_state) && (
         <section className="md-day-card">
