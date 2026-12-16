@@ -9,9 +9,11 @@ export async function POST(request: NextRequest) {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth?.user) return NextResponse.json({ ok: false, error: "Sign in first." }, { status: 401 });
   const { team_id } = (await request.json().catch(() => ({}))) as { team_id?: string };
+  if (!/^[0-9a-f-]{36}$/i.test(String(team_id ?? ""))) return NextResponse.json({ ok: false, error: "Team not found." }, { status: 400 });
   // Runs as the admin: the database only lets club admins change this.
   const { data: team, error } = await supabase.from("teams").update({ training_opt_in: false }).eq("id", String(team_id ?? "")).select("id,club_id").maybeSingle();
-  if (error || !team) return NextResponse.json({ ok: false, error: error?.message ?? "Only club admins can change this." });
+  if (error) console.error("withdraw:", error.message);
+  if (error || !team) return NextResponse.json({ ok: false, error: "Only club admins can change this." });
   const db = serviceClient();
   if (!db) return NextResponse.json({ ok: false, error: "The server is missing SUPABASE_SERVICE_ROLE_KEY." });
   const { data: ms } = await db.from("matches").select("id").eq("team_id", team.id);

@@ -2311,3 +2311,10 @@ html { -webkit-text-size-adjust: 100%; }
 [data-look="club"] .squad-list .seg button { padding: 7px 10px; font-size: 13.5px; }
 [data-look="club"] .squad-list .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
 [data-look="club"] .squad-list li:has(.seg button:first-child[aria-pressed="true"]) .seg button:first-child[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+/* The session builder must fit a phone: its three pickers share the width instead of growing to their longest option. */
+[data-look="club"] .builder { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+[data-look="club"] .builder-pick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+[data-look="club"] .builder-pick label { min-width: 0; }
+[data-look="club"] .builder-pick select { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+[data-look="club"] .builder-go { grid-template-columns: minmax(0, 1fr); }
+[data-look="club"] .builder-go select { min-width: 0; width: 100%; text-overflow: ellipsis; }

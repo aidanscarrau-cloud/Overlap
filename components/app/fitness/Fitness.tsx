@@ -318,6 +318,12 @@ function Runner({ day, team, players, onClose }: { day: FitnessDay; team: Team; 
   const { data, supabase, toast, patch } = useApp();
   const tests = day.tests.map((k) => TEST_BY_KEY.get(k)).filter((t): t is FitnessTest => !!t);
   const [ti, setTi] = useState(0);
+  // Escape closes the test day on a computer (results are saved as they're entered). Not while typing a time.
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === "Escape" && !(e.target instanceof HTMLInputElement) && onClose();
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [onClose]);
   const test = tests[ti];
   const results = data.fitnessResults.filter((r) => r.test_day_id === day.id);
   const resultOf = (pid: string, key: string, attempt: number) => results.find((r) => r.player_id === pid && r.test_key === key && r.attempt === attempt);

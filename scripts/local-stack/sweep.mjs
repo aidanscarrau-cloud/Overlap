@@ -31,7 +31,8 @@ await (async () => {
       errs = [];
       const res = await p.goto(BASE + pg);
       await p.waitForTimeout(2000);
-      const wide = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+      // On a phone the browser widens the page to fit anything too wide, so compare with the real screen width too.
+      const wide = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1 || window.innerWidth > 391);
       const problems = [...errs, ...(res && res.status() >= 400 ? [`HTTP ${res.status()}`] : []), ...(wide ? ["wider than the phone screen"] : [])];
       if (problems.length) bad++;
       console.log(`${role.padEnd(7)} ${pg.padEnd(15)} ${problems.length ? "PROBLEM: " + problems.join(" | ") : "ok"}`);

@@ -14,6 +14,10 @@ and the automated suite:
    and in Sydney time, with screenshots you look at yourself. Check what each role should and should not see.
 5. Run the page sweep: `node scripts/local-stack/sweep.mjs` (every page, every role: errors, redraws, sideways
    scrolling).
+   Then go deeper: `node scripts/local-stack/deep.mjs` taps every safe button, tab and sheet on every page as each
+   role (pass `MATCH=<id> PLAYER=<id>` for the match day and player pages, `WIDTH=1280` for a computer, `DARK=1`
+   for dark mode), and `node scripts/local-stack/actions.mjs` does 12 real jobs end to end (post, record a result,
+   take attendance, write a review, set up trials...) and checks the other roles see the right thing.
 6. Report what you checked, what you found and fixed, and anything you couldn't test (and why).
 
 Notes:
