@@ -34,6 +34,8 @@ export type GraphicData = {
   // Player of the match
   potm?: GPlayer | null;
   potmStats?: { n: number | string; l: string }[];
+  // The team's clean sheets this season, counting this match (full time only).
+  cleanSheets?: number;
 };
 
 const font = (name: string) => readFile(new URL(`./og-fonts/${name}`, import.meta.url));
@@ -294,8 +296,16 @@ export async function matchGraphic(kind: GraphicKind, d: GraphicData) {
           </div>
         )}
         <div style={{ display: "flex", flex: 1 }} />
-        <div style={{ display: "flex", marginBottom: 40, alignSelf: "flex-start", padding: "8px 22px", background: result === "WIN" ? accent : "rgba(255,255,255,.14)", color: result === "WIN" ? accentInk : "#fff", fontFamily: H, fontSize: 40, letterSpacing: 4 }}>
-          {result}
+        <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 40 }}>
+          <div style={{ display: "flex", padding: "8px 22px", background: result === "WIN" ? accent : "rgba(255,255,255,.14)", color: result === "WIN" ? accentInk : "#fff", fontFamily: H, fontSize: 40, letterSpacing: 4 }}>
+            {result}
+          </div>
+          {theirScore === 0 && d.theirScore != null && (
+            <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "8px 22px", border: `3px solid ${accent}`, fontFamily: H, fontSize: 40, letterSpacing: 4 }}>
+              CLEAN SHEET
+              {d.cleanSheets ? <div style={{ display: "flex", fontFamily: C, fontSize: 26, letterSpacing: 3, color: accent }}>{`NO. ${d.cleanSheets} THIS SEASON`}</div> : null}
+            </div>
+          )}
         </div>
       </div>
     );

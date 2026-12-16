@@ -183,7 +183,7 @@ function SeasonStats({ matches, players }: { matches: Match[]; players: Player[]
   if (!rec.played)
     return <Empty icon="i-chart" title={`No results ${seasons.length ? `in ${season}` : "yet"}`} text="Season stats, top scorers and form build up as you add results." compact />;
   return (
-    <div className="season">
+    <div className="team-season">
       {seasons.length > 1 && (
         <label className="field" style={{ maxWidth: 160 }}>
           <span>Season</span>
@@ -211,6 +211,11 @@ function SeasonStats({ matches, players }: { matches: Match[]; players: Player[]
             Goal difference {rec.gf - rec.ga > 0 ? "+" : ""}
             {rec.gf - rec.ga}
           </small>
+        </div>
+        <div className="prog-tile">
+          <span>Clean sheets</span>
+          <b className="tnum">{rec.cleanSheets}</b>
+          <small>{rec.cleanSheets ? `${Math.round((rec.cleanSheets / rec.played) * 100)}% of games without conceding` : "Not yet this season"}</small>
         </div>
         <div className="prog-tile">
           <span>Form (last {rec.form.length})</span>

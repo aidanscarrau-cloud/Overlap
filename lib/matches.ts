@@ -11,11 +11,11 @@ export function resultOf(m: Match): Result | null {
 
 export const seasonOf = (m: Pick<Match, "date">) => m.date.slice(0, 4);
 
-export type Record_ = { played: number; won: number; drawn: number; lost: number; gf: number; ga: number; form: { r: Result; m: Match }[] };
+export type Record_ = { played: number; won: number; drawn: number; lost: number; gf: number; ga: number; cleanSheets: number; form: { r: Result; m: Match }[] };
 /** Played, won, drawn, lost, goals and the last five results (newest last). */
 export function teamRecord(ms: Match[]): Record_ {
   const played = ms.filter((m) => resultOf(m)).sort((a, b) => (a.date + a.kickoff).localeCompare(b.date + b.kickoff));
-  const rec: Record_ = { played: played.length, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, form: [] };
+  const rec: Record_ = { played: played.length, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, cleanSheets: 0, form: [] };
   for (const m of played) {
     const r = resultOf(m)!;
     if (r === "W") rec.won++;
@@ -23,6 +23,7 @@ export function teamRecord(ms: Match[]): Record_ {
     else rec.lost++;
     rec.gf += m.our_score!;
     rec.ga += m.their_score!;
+    if (m.their_score === 0) rec.cleanSheets++;
   }
   rec.form = played.slice(-5).map((m) => ({ r: resultOf(m)!, m }));
   return rec;

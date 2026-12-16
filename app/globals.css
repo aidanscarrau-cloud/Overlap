@@ -1030,7 +1030,7 @@ button.pro-li:hover{background:var(--surface)}
 .form-row{display:flex;gap:5px;margin:4px 0 2px}
 .top-scorers{display:grid;gap:2px}
 .top-scorers span{display:flex;justify-content:space-between;gap:8px;color:var(--ink)}
-.season{display:grid;gap:16px}
+.team-season{display:grid;gap:16px}
 .stats-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
 .stats-table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 .stats-table th,.stats-table td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}

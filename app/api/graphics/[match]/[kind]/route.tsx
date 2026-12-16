@@ -70,6 +70,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ matc
   if (kind === "lineup" && !starters.length) return NextResponse.json({ error: "Pick the starting line-up first" }, { status: 409 });
   if (kind === "potm" && !m.potm_player_id) return NextResponse.json({ error: "Choose the player of the match first" }, { status: 409 });
 
+  // The team's clean sheets this season up to and including this match.
+  const { count: cleanSheets } =
+    kind === "result" && theirScore === 0
+      ? await supabase.from("matches").select("id", { count: "exact", head: true }).eq("team_id", m.team_id).eq("their_score", 0).not("our_score", "is", null).gte("date", `${m.date.slice(0, 4)}-01-01`).lte("date", m.date)
+      : { count: null };
+
   const round = m.round ? (/^\d+$/.test(m.round) ? `Round ${m.round}` : m.round) : "";
   return matchGraphic(kind as GraphicKind, {
     club: { name: c?.name ?? "", logo: c?.logo_url, primary: c?.brand_primary, accent: c?.brand_accent },
@@ -91,6 +97,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ matc
     minute: goal?.minute ?? null,
     scorers: [...scorerMap].map(([id, minutes]) => ({ p: people.get(id)!, minutes })).filter((s) => s.p),
     potm: m.potm_player_id ? { ...people.get(m.potm_player_id)! } : null,
+    cleanSheets: cleanSheets ?? undefined,
     potmStats: [
       { n: potmGoals, l: potmGoals === 1 ? "Goal" : "Goals" },
       { n: potmRow?.assists ?? 0, l: (potmRow?.assists ?? 0) === 1 ? "Assist" : "Assists" },
