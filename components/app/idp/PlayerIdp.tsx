@@ -3,6 +3,7 @@ import { MatchFeedbackList } from "../matches/MatchReview";
 
 import { SelfReviewPrompts, SelfReviewSection, useOpenSelfFromUrl } from "./SelfReview";
 import Link from "next/link";
+import { PlayerCard } from "../PlayerCard";
 import { useState } from "react";
 import { useApp } from "../AppProvider";
 import { Icon, Shirt } from "@/components/ui";
@@ -77,6 +78,7 @@ export function PlayerIdp({ playerId }: { playerId: string }) {
         )}
         </div>
       </div>
+      <PlayerCard playerId={playerId} />
 
       {mine && (
         <div className="sr-prompts">

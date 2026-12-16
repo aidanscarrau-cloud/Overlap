@@ -1828,3 +1828,67 @@ button.pl-slot:not([data-empty]){cursor:grab}
 .md-hello-row>div{min-width:0}
 .md-hello-row>.btn{flex:none;white-space:nowrap;margin-top:2px}
 [data-look="club"] .md-hello.md-hello-row{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:flex-start;gap:12px}
+
+/* ---------- Delight: sparks, confetti, tap feedback, page entrances ---------- */
+.spark{position:fixed;z-index:9999;border-radius:50%;pointer-events:none}
+.confetti{position:fixed;inset:0;width:100vw;height:100vh;z-index:9998;pointer-events:none}
+.rbtn,.chip,.md-row,.scard,.duty-row .btn,.search-hit{transition:transform .12s ease,background-color .15s,color .15s,box-shadow .15s}
+.rbtn:active,.chip:active,.md-row:active,.scard:active{transform:scale(.96)}
+.rbtn.pop{animation:rpop .38s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes rpop{0%{transform:scale(.92)}55%{transform:scale(1.07)}100%{transform:scale(1)}}
+.page-in{animation:pagein .22s ease-out both}
+@keyframes pagein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.page-in,.rbtn.pop{animation:none}.rbtn:active,.chip:active,.md-row:active,.scard:active{transform:none}}
+
+/* ---------- GOAL! celebration ---------- */
+.goal-cele{position:fixed;inset:0;z-index:9997;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:24px;background:radial-gradient(circle at 50% 40%,var(--accent) 0%,var(--brand) 62%);color:var(--brand-ink);animation:goalin .35s cubic-bezier(.2,.9,.3,1.2) both;cursor:pointer}
+.goal-word{font-family:var(--display);font-weight:800;font-size:clamp(88px,28vw,200px);line-height:.9;letter-spacing:-.02em;text-shadow:0 6px 30px rgba(0,0,0,.35);animation:goalword .9s cubic-bezier(.2,.9,.3,1.4) both}
+.goal-who{font-size:clamp(24px,6.5vw,40px);font-weight:800;animation:goalup .5s .25s ease-out both}
+.goal-assist{font-size:17px;opacity:.85;animation:goalup .5s .35s ease-out both}
+.goal-score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;margin-top:14px;background:rgba(0,0,0,.25);border-radius:18px;padding:12px 18px;min-width:min(340px,90vw);animation:goalup .5s .45s ease-out both}
+.goal-score span{font-weight:700;font-size:15px}
+.goal-score span:first-child{text-align:right}
+.goal-score span:last-child{text-align:left}
+.goal-score b{font-family:var(--display);font-size:46px;line-height:1;font-variant-numeric:tabular-nums}
+.goal-min{font-weight:700;opacity:.8}
+.goal-tap{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));left:0;right:0;font-size:13px;opacity:.7}
+@keyframes goalin{from{opacity:0;transform:scale(1.08)}to{opacity:1;transform:none}}
+@keyframes goalword{0%{transform:scale(.3) rotate(-8deg);opacity:0}60%{transform:scale(1.12) rotate(2deg);opacity:1}100%{transform:none}}
+@keyframes goalup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.goal-cele,.goal-word,.goal-who,.goal-assist,.goal-score{animation:none}}
+.spark{box-shadow:0 0 0 1.5px rgba(0,0,0,.12)}
+
+/* ---------- Player card ---------- */
+.pcard-wrap{display:grid;justify-items:center;gap:12px;margin:4px 0 18px}
+.pcard{--rx:0deg;--ry:0deg;--gx:50%;--gy:30%;position:relative;width:min(300px,82vw);aspect-ratio:5/7;perspective:1000px;cursor:pointer;border-radius:22px;outline:none;-webkit-tap-highlight-color:transparent}
+.pcard-face{position:absolute;inset:0;border-radius:22px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .6s cubic-bezier(.2,.8,.2,1);transform:rotateX(var(--rx)) rotateY(calc(var(--ry) + 0deg));box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 0 0 3px #ffd23f,inset 0 0 0 7px rgba(255,255,255,.15);color:#fff;padding:20px 20px 18px;display:flex;flex-direction:column}
+.pcard-front{background:radial-gradient(120% 90% at 85% 0%,var(--accent) 0%,transparent 55%),linear-gradient(160deg,var(--brand) 20%,var(--brand-2,#000) 100%)}
+.pcard-back{background:linear-gradient(200deg,var(--brand) 0%,var(--brand-2,#000) 100%);transform:rotateX(var(--rx)) rotateY(calc(var(--ry) + 180deg))}
+.pcard.flipped .pcard-front{transform:rotateX(var(--rx)) rotateY(calc(var(--ry) - 180deg))}
+.pcard.flipped .pcard-back{transform:rotateX(var(--rx)) rotateY(var(--ry))}
+.pcard-glare{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--gx) var(--gy),rgba(255,255,255,.35),transparent 45%),linear-gradient(115deg,transparent 30%,rgba(255,255,255,.12) 45%,transparent 60%);mix-blend-mode:overlay}
+.pcard-top{display:flex;align-items:flex-start;gap:10px}
+.pcard-num{font-family:var(--display);font-weight:800;font-size:64px;line-height:.85;color:#ffd23f;text-shadow:0 3px 12px rgba(0,0,0,.35)}
+.pcard-pos{font-weight:800;letter-spacing:.08em;font-size:15px;margin-top:6px}
+.pcard-badge{margin-left:auto;width:46px;height:46px;object-fit:contain;border-radius:10px;background:rgba(255,255,255,.12);padding:4px}
+.pcard-badge.letter{display:grid;place-items:center;font-family:var(--display);font-size:24px;font-weight:800}
+.pcard-name{margin-top:auto;display:grid;line-height:1}
+.pcard-name small{font-size:20px;font-weight:600;opacity:.9}
+.pcard-name b{font-family:var(--display);font-size:clamp(34px,10vw,44px);text-transform:uppercase;letter-spacing:.01em;overflow-wrap:anywhere}
+.pcard-team{font-size:13px;font-weight:600;opacity:.8;margin-top:4px}
+.pcard-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:14px;padding-top:12px;border-top:1.5px solid rgba(255,210,63,.6)}
+.pcard-stats span{display:grid;justify-items:center}
+.pcard-stats b{font-family:var(--display);font-size:28px;line-height:1}
+.pcard-stats small{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;opacity:.8}
+.pcard-potm{margin-top:10px;font-size:13px;font-weight:700;color:#ffd23f;text-align:center}
+.pcard-hint{margin-top:10px;font-size:11px;opacity:.6;text-align:center}
+.pcard-back h3{margin:0 0 10px;font-family:var(--display);font-size:24px;color:#ffd23f}
+.pcard-back ul{margin:0;padding-left:18px;display:grid;gap:8px;font-size:15px;line-height:1.35}
+.pcard-back p{margin:0;font-size:14.5px;opacity:.9}
+.pcard-backstats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:auto;padding-top:12px;border-top:1.5px solid rgba(255,210,63,.6)}
+.pcard-backstats span{display:grid;justify-items:center;text-align:center}
+.pcard-backstats b{font-family:var(--display);font-size:28px;line-height:1}
+.pcard-backstats small{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;opacity:.8}
+.pcard-best{margin-top:10px!important;font-size:13px!important;font-style:italic}
+@media (prefers-reduced-motion:reduce){.pcard-face{transition:none}}
+.pcard-shirt{position:absolute;left:50%;top:38%;width:58%;transform:translate(-50%,-50%);fill:#fff;opacity:.13;pointer-events:none}

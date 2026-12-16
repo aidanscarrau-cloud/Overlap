@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useApp } from "../AppProvider";
 import { errMsg } from "@/lib/format";
 import { pingPush } from "@/lib/push-client";
+import { burst, buzz } from "@/lib/celebrate";
 import type { Duty } from "./useDuties";
 
 /* "I'll do it" / "Can't make it" for a parent. */
@@ -31,7 +32,16 @@ export function DutyButtons({ d, onDone }: { d: Duty; onDone: () => void }) {
     );
   if (d.volunteers.length >= d.needed) return <span className="pill">Filled ✓</span>;
   return (
-    <button type="button" className="btn primary sm" disabled={busy} onClick={() => act("claim_duty")}>
+    <button
+      type="button"
+      className="btn primary sm"
+      disabled={busy}
+      onClick={(e) => {
+        burst(e.currentTarget);
+        buzz();
+        act("claim_duty");
+      }}
+    >
       {busy ? "…" : "I'll do it"}
     </button>
   );

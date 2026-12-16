@@ -195,3 +195,70 @@ export async function seasonCard(r: SeasonRecap, club: { name: string; logo?: st
     },
   );
 }
+
+/** A player card as a picture (1080 x 1512, the card's shape), to keep or share. Same design as on screen. */
+export async function playerCardImage(
+  o: { first: string; last: string; shirt: number | null; position: string; team: string; year: number; stats: { n: number; l: string }[]; potm: number },
+  club: { name: string; logo?: string | null; primary?: string | null; accent?: string | null },
+) {
+  const bg = club.primary && /^#[0-9a-f]{6}$/i.test(club.primary) ? club.primary : "#17181c";
+  const accent = club.accent && /^#[0-9a-f]{6}$/i.test(club.accent) ? club.accent : "#f29130";
+  const gold = "#ffd23f";
+  const [condensed, medium, semi, logo] = await Promise.all([font("barlow-condensed-latin-700-normal"), font("barlow-latin-500-normal"), font("barlow-latin-600-normal"), logoData(club.logo)]);
+  const last = (o.last || o.first).toUpperCase();
+  return new ImageResponse(
+    (
+      <div style={{ width: "100%", height: "100%", display: "flex", padding: 40, background: "#0d0e12" }}>
+        <div
+          style={{
+            flex: 1, display: "flex", flexDirection: "column", borderRadius: 64, padding: "64px 70px", color: "#fff", fontFamily: "Barlow",
+            border: `10px solid ${gold}`, background: `radial-gradient(circle at 90% 0%, ${accent} 0%, ${bg} 55%, #000 120%)`,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 28 }}>
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              <div style={{ fontFamily: "Barlow Condensed", fontSize: 200, lineHeight: 0.85, color: gold }}>{o.shirt != null ? String(o.shirt) : "–"}</div>
+              <div style={{ fontSize: 48, fontWeight: 600, letterSpacing: 4, marginTop: 14 }}>{o.position}</div>
+            </div>
+            <div style={{ display: "flex", flex: 1 }} />
+            {logo ? (
+              <img src={logo} width={150} height={150} style={{ objectFit: "contain", borderRadius: 28, background: "rgba(255,255,255,.12)", padding: 12 }} alt="" />
+            ) : (
+              <div style={{ width: 150, height: 150, borderRadius: 32, background: "rgba(255,255,255,.12)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Barlow Condensed", fontSize: 90 }}>
+                {(club.name || "O").charAt(0).toUpperCase()}
+              </div>
+            )}
+          </div>
+          <div style={{ display: "flex", flex: 1, alignItems: "center", justifyContent: "center" }}>
+            <svg width="520" height="520" viewBox="0 0 100 100" style={{ opacity: 0.16 }}>
+              <path d="M30 10 L40 5 Q50 15 60 5 L70 10 L92 24 L81 42 L72 36 L72 94 L28 94 L28 36 L19 42 L8 24 Z" fill="#ffffff" />
+            </svg>
+          </div>
+          <div style={{ fontSize: 60, fontWeight: 600, opacity: 0.9 }}>{o.first}</div>
+          <div style={{ fontFamily: "Barlow Condensed", fontSize: last.length > 11 ? 120 : 160, lineHeight: 0.95 }}>{last}</div>
+          <div style={{ fontSize: 40, fontWeight: 600, opacity: 0.8, marginTop: 10 }}>{`${o.team} · ${o.year}`}</div>
+          <div style={{ display: "flex", marginTop: 44, paddingTop: 36, borderTop: `4px solid ${gold}` }}>
+            {o.stats.map((s) => (
+              <div key={s.l} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center" }}>
+                <div style={{ fontFamily: "Barlow Condensed", fontSize: 96, lineHeight: 1 }}>{String(s.n)}</div>
+                <div style={{ fontSize: 30, fontWeight: 600, letterSpacing: 3, opacity: 0.8 }}>{s.l.toUpperCase()}</div>
+              </div>
+            ))}
+          </div>
+          {o.potm > 0 && <div style={{ display: "flex", justifyContent: "center", marginTop: 30, fontSize: 40, fontWeight: 600, color: gold }}>{`⭐ Player of the match ×${o.potm}`}</div>}
+          <div style={{ display: "flex", justifyContent: "center", marginTop: 26, fontSize: 30, opacity: 0.6 }}>{`${club.name} · on Overlap`}</div>
+        </div>
+      </div>
+    ),
+    {
+      width: 1080,
+      height: 1512,
+      fonts: [
+        { name: "Barlow Condensed", data: condensed, weight: 700, style: "normal" },
+        { name: "Barlow", data: medium, weight: 500, style: "normal" },
+        { name: "Barlow", data: semi, weight: 600, style: "normal" },
+      ],
+      headers: { "cache-control": "private, max-age=600" },
+    },
+  );
+}

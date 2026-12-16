@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useApp } from "./AppProvider";
 import { errMsg } from "@/lib/format";
+import { burst, buzz } from "@/lib/celebrate";
 
 /** "Are you coming?" Yes / No for one player and one session, with an optional reason for No. */
 export function ReplyButtons({ sessionId, matchId, playerId, label, who }: { sessionId?: string; matchId?: string; playerId: string; label?: string; who?: string }) {
@@ -44,10 +45,27 @@ export function ReplyButtons({ sessionId, matchId, playerId, label, who }: { ses
     <div className="reply">
       {label && <span className="reply-q">{label}</span>}
       <div className="reply-btns" role="group" aria-label={matchId ? "Can you play?" : "Are you coming?"}>
-        <button type="button" className="rbtn yes" aria-pressed={current?.going === true} disabled={busy} onClick={() => send(true)}>
+        <button
+          type="button"
+          className="rbtn yes"
+          aria-pressed={current?.going === true}
+          disabled={busy}
+          onClick={(e) => {
+            // A little celebration for "yes, we'll be there".
+            if (current?.going !== true) {
+              const el = e.currentTarget;
+              el.classList.remove("pop");
+              void el.offsetWidth;
+              el.classList.add("pop");
+              burst(el);
+              buzz();
+            }
+            send(true);
+          }}
+        >
           ✓ Yes
         </button>
-        <button type="button" className="rbtn no" aria-pressed={current?.going === false} disabled={busy} onClick={() => setAskNote(true)}>
+        <button type="button" className="rbtn no" aria-pressed={current?.going === false} disabled={busy} onClick={() => (buzz(8), setAskNote(true))}>
           ✕ No
         </button>
       </div>

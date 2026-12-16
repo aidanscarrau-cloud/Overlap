@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { askGoalCelebration, buzz, confetti, onGoalCelebration } from "@/lib/celebrate";
 import { useApp } from "../AppProvider";
 import { pingPush } from "@/lib/push-client";
 import { errMsg } from "@/lib/format";
@@ -8,7 +10,7 @@ import type { Match, Player } from "@/lib/types";
 
 /* Live scores from the sideline. LiveScore: what families (and everyone in the team) see, updating itself every
  * 20 seconds while the match is on. LiveConsole: the coach's buttons. */
-type Ev = { id: string; kind: "start" | "goal" | "their_goal" | "ht" | "second_half" | "ft"; minute: number | null; our: number; their: number; scorer: string | null; assist: string | null };
+type Ev = { id: string; kind: "start" | "goal" | "their_goal" | "ht" | "second_half" | "ft"; minute: number | null; our: number; their: number; scorer: string | null; assist: string | null; ago?: number };
 type Feed = { state: "live" | "ht" | null; status: string; our: number | null; their: number | null; minute: number | null; events: Ev[] };
 
 function useFeed(matchId: string, follow: boolean) {
@@ -75,12 +77,80 @@ function Board({ m, feed }: { m: Match; feed: Feed }) {
   );
 }
 
+/** Goals already celebrated on this phone, so each one is celebrated once. */
+const SEEN = "overlap-goals-seen";
+function seenGoals(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(SEEN) || "[]") as string[]);
+  } catch {
+    return new Set();
+  }
+}
+function markSeen(ids: string[]) {
+  try {
+    const all = [...new Set([...seenGoals(), ...ids])].slice(-200);
+    localStorage.setItem(SEEN, JSON.stringify(all));
+  } catch {}
+}
+
+/** The big moment: a full-screen GOAL! in club colours, with confetti and a buzz. Tap anywhere to close. */
+function GoalCelebration({ m, ev, onDone }: { m: Match; ev: Ev; onDone: () => void }) {
+  const { data } = useApp();
+  const team = data.teams.find((t) => t.id === m.team_id)?.name ?? "Us";
+  useEffect(() => {
+    confetti();
+    buzz(0);
+    try {
+      navigator.vibrate?.([70, 50, 70, 50, 160]);
+    } catch {}
+    const t = setTimeout(onDone, 5000);
+    return () => clearTimeout(t);
+  }, [onDone]);
+  return createPortal(
+    <div className="goal-cele" role="alert" onClick={onDone}>
+      <div className="goal-word">GOAL!</div>
+      <div className="goal-who">{ev.scorer ? `⚽ ${ev.scorer} scores!` : `⚽ ${team} score!`}</div>
+      {ev.assist && <div className="goal-assist">Set up by {ev.assist}</div>}
+      <div className="goal-score">
+        <span>{team}</span>
+        <b>
+          {ev.our}–{ev.their}
+        </b>
+        <span>{m.opponent}</span>
+      </div>
+      {ev.minute ? <div className="goal-min">{ev.minute}&apos;</div> : null}
+      <div className="goal-tap">Tap to close</div>
+    </div>,
+    document.querySelector(".look-root") ?? document.body,
+  );
+}
+
 /** For families and everyone in the team: shown while the match is live (and at full time, that day). */
 export function LiveScore({ m }: { m: Match }) {
   // Shown on match day only, so it keeps checking (while the page is on screen) for kick-off and goals.
   const { feed } = useFeed(m.id, true);
+  const first = useRef(true);
+  useEffect(() => {
+    if (!feed) return;
+    const goals = feed.events.filter((e) => e.kind === "goal");
+    const seen = seenGoals();
+    // On opening the app, only celebrate a goal from the last 3 minutes (say, from tapping the GOAL!
+    // notification); after that, every new goal while the app is open.
+    const fresh = goals.filter((e) => !seen.has(e.id) && (!first.current || (e.ago ?? 9999) <= 180));
+    first.current = false;
+    markSeen(goals.map((e) => e.id));
+    if (fresh.length) askGoalCelebration({ matchId: m.id, evId: fresh[0].id, payload: { m, ev: fresh[0] } });
+  }, [feed, m]);
   if (!feed || (!feed.state && !feed.events.length)) return null;
   return <Board m={m} feed={feed} />;
+}
+
+/** The one stage for goal celebrations (mounted once, in the app's frame). */
+export function GoalStage() {
+  const [cele, setCele] = useState<{ m: Match; ev: Ev } | null>(null);
+  useEffect(() => onGoalCelebration((g) => setCele(g.payload as { m: Match; ev: Ev })), []);
+  const done = useCallback(() => setCele(null), []);
+  return cele ? <GoalCelebration key={cele.ev.id} m={cele.m} ev={cele.ev} onDone={done} /> : null;
 }
 
 /** The coach's live screen: start, goals (with scorer and assist), half-time, full time, undo. */
@@ -105,6 +175,10 @@ export function LiveConsole({ m }: { m: Match }) {
     setScorer(null);
     if (error) return toast(/live_event/.test(error.message) ? "Live scores need the latest database update (59)." : errMsg(error));
     pingPush(); // families hear about it now, not at the next check
+    if (kind === "goal") {
+      confetti();
+      buzz(30);
+    }
     await reload();
     if (kind === "ft" || kind === "start" || kind === "undo") refresh();
   }

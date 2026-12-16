@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { SearchButton } from "./Search";
+import { GoalStage } from "./matches/Live";
 import { useApp } from "./AppProvider";
 import { SheetHost } from "./sheets/SheetHost";
 import { ROLES } from "@/lib/constants";
@@ -257,7 +258,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </header>
         <main id="main">
           {isSchedule && <ScheduleSwitch path={path} />}
-          {children}
+          {/* Each page eases in when you move between them. */}
+          <div key={path} className="page-in">
+            {children}
+          </div>
+          <GoalStage />
         </main>
       </div>
 
