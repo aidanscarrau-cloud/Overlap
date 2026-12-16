@@ -1892,3 +1892,4 @@ button.pl-slot:not([data-empty]){cursor:grab}
 .pcard-best{margin-top:10px!important;font-size:13px!important;font-style:italic}
 @media (prefers-reduced-motion:reduce){.pcard-face{transition:none}}
 .pcard-shirt{position:absolute;left:50%;top:38%;width:58%;transform:translate(-50%,-50%);fill:#fff;opacity:.13;pointer-events:none}
+.goal-word.clean{font-size:clamp(56px,16vw,130px);text-align:center;line-height:.95}

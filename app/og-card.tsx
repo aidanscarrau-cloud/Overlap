@@ -241,7 +241,7 @@ export async function playerCardImage(
             {o.stats.map((s) => (
               <div key={s.l} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center" }}>
                 <div style={{ fontFamily: "Barlow Condensed", fontSize: 96, lineHeight: 1 }}>{String(s.n)}</div>
-                <div style={{ fontSize: 30, fontWeight: 600, letterSpacing: 3, opacity: 0.8 }}>{s.l.toUpperCase()}</div>
+                <div style={{ fontSize: s.l.length > 9 ? 23 : 30, fontWeight: 600, letterSpacing: s.l.length > 9 ? 1 : 3, opacity: 0.8 }}>{s.l.toUpperCase()}</div>
               </div>
             ))}
           </div>

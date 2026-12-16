@@ -482,6 +482,20 @@ function FamilyHome() {
         </section>
       )}
 
+      {/* Today's finished games: the final score and the goals, so the result (and any celebration) is there. */}
+      {data.matches
+        .filter((m) => teamIds.includes(m.team_id) && m.date === today && m.status === "played")
+        .map((m) => (
+          <section key={m.id} className="md-sec">
+            <div className="md-sec-h">
+              <h2>
+                {tName(m.team_id)} vs {m.opponent}
+              </h2>
+            </div>
+            <LiveScore m={m} />
+          </section>
+        ))}
+
       {/* The rest of this week's training, each with its own yes/no, so there's no separate schedule to visit. */}
       {later.length > 0 && (
         <section className="md-sec">

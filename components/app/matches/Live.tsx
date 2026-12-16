@@ -108,9 +108,19 @@ function GoalCelebration({ m, ev, onDone }: { m: Match; ev: Ev; onDone: () => vo
   }, [onDone]);
   return createPortal(
     <div className="goal-cele" role="alert" onClick={onDone}>
-      <div className="goal-word">GOAL!</div>
-      <div className="goal-who">{ev.scorer ? `⚽ ${ev.scorer} scores!` : `⚽ ${team} score!`}</div>
-      {ev.assist && <div className="goal-assist">Set up by {ev.assist}</div>}
+      {ev.kind === "ft" ? (
+        <>
+          <div className="goal-word clean">CLEAN SHEET!</div>
+          <div className="goal-who">🧤 Nothing conceded{ev.our > ev.their ? ", and a win!" : "!"}</div>
+          <div className="goal-assist">Full time</div>
+        </>
+      ) : (
+        <>
+          <div className="goal-word">GOAL!</div>
+          <div className="goal-who">{ev.scorer ? `⚽ ${ev.scorer} scores!` : `⚽ ${team} score!`}</div>
+          {ev.assist && <div className="goal-assist">Set up by {ev.assist}</div>}
+        </>
+      )}
       <div className="goal-score">
         <span>{team}</span>
         <b>
@@ -118,7 +128,7 @@ function GoalCelebration({ m, ev, onDone }: { m: Match; ev: Ev; onDone: () => vo
         </b>
         <span>{m.opponent}</span>
       </div>
-      {ev.minute ? <div className="goal-min">{ev.minute}&apos;</div> : null}
+      {ev.minute && ev.kind !== "ft" ? <div className="goal-min">{ev.minute}&apos;</div> : null}
       <div className="goal-tap">Tap to close</div>
     </div>,
     document.querySelector(".look-root") ?? document.body,
@@ -132,10 +142,11 @@ export function LiveScore({ m }: { m: Match }) {
   const first = useRef(true);
   useEffect(() => {
     if (!feed) return;
-    const goals = feed.events.filter((e) => e.kind === "goal");
+    // Goals, and full time with nothing conceded (a clean sheet).
+    const goals = feed.events.filter((e) => e.kind === "goal" || (e.kind === "ft" && e.their === 0));
     const seen = seenGoals();
-    // On opening the app, only celebrate a goal from the last 3 minutes (say, from tapping the GOAL!
-    // notification); after that, every new goal while the app is open.
+    // On opening the app, only celebrate something from the last 3 minutes (say, from tapping the GOAL!
+    // notification); after that, every new one while the app is open.
     const fresh = goals.filter((e) => !seen.has(e.id) && (!first.current || (e.ago ?? 9999) <= 180));
     first.current = false;
     markSeen(goals.map((e) => e.id));
@@ -175,8 +186,8 @@ export function LiveConsole({ m }: { m: Match }) {
     setScorer(null);
     if (error) return toast(/live_event/.test(error.message) ? "Live scores need the latest database update (59)." : errMsg(error));
     pingPush(); // families hear about it now, not at the next check
-    if (kind === "goal") {
-      confetti();
+    if (kind === "goal" || (kind === "ft" && (feed?.their ?? 0) === 0)) {
+      confetti(); // a goal, or full time with a clean sheet
       buzz(30);
     }
     await reload();

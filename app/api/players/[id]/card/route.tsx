@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { playerCardImage, type SeasonRecap } from "@/app/og-card";
+import { cardStats } from "@/app/og-card-tiles";
 
 /* A player's card as a picture. Only their family and their coaches get it: season_recap() checks. */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -18,7 +19,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   return playerCardImage(
     {
       first, last: rest.join(" "), shirt: pl.shirt_number, position: pl.position ?? "", team: r.team ?? "", year,
-      stats: [{ n: r.matches, l: "Games" }, { n: r.goals, l: "Goals" }, { n: r.assists, l: "Assists" }, { n: r.attended, l: "Trainings" }],
+      stats: cardStats(r, pl.position),
       potm: r.potm,
     },
     { name: c?.name ?? "", logo: c?.logo_url, primary: c?.brand_primary, accent: c?.brand_accent },

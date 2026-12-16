@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useApp } from "./AppProvider";
 import { fileName, shareImages } from "@/lib/share-image";
 import { burst } from "@/lib/celebrate";
-import type { SeasonRecap } from "@/app/og-card-tiles";
+import { cardStats, type SeasonRecap } from "@/app/og-card-tiles";
 
 /* A player card, like the ones kids collect: shirt number, name, position and club on the front with this
  * season's numbers, and their strengths in the coach's words on the back. It tilts with a glare as you move
@@ -29,12 +29,7 @@ export function PlayerCard({ playerId }: { playerId: string }) {
   const latest = evaluationsOf(playerId).find((e) => e.strengths?.trim());
   const reached = goalsOf(playerId).filter((g) => g.status === "achieved").length;
   const moments = data.moments.filter((m) => m.player_id === playerId).length;
-  const stats = [
-    { n: r?.matches ?? 0, l: "Games" },
-    { n: r?.goals ?? 0, l: "Goals" },
-    { n: r?.assists ?? 0, l: "Assists" },
-    { n: r?.attended ?? 0, l: "Trainings" },
-  ];
+  const stats = cardStats(r, player.position);
   const strengths = (latest?.strengths ?? "")
     .split(/\n|•|;|\. /)
     .map((s) => s.replace(/^[-–\s]+/, "").trim())
