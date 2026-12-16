@@ -2,13 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { useApp } from "./AppProvider";
+import { teamStyle } from "@/lib/style";
 import { seasonTiles, type SeasonRecap as Recap } from "@/app/og-card-tiles";
 import { fileName, shareImages } from "@/lib/share-image";
 
 /* "Leo's 2026 season": the numbers, and a card to keep or post. Shown on the player's progress page,
  * to their family and their coaches only (the database checks). */
 export function SeasonRecap({ playerId }: { playerId: string }) {
-  const { supabase, toast } = useApp();
+  const { data, supabase, toast } = useApp();
+  const pro = teamStyle(data.teams.find((t) => t.id === data.players.find((p) => p.id === playerId)?.team_id)) === "pro";
   const thisYear = new Date().getFullYear();
   const [year, setYear] = useState(thisYear);
   const [r, setR] = useState<Recap | null | undefined>(undefined);
@@ -50,7 +52,7 @@ export function SeasonRecap({ playerId }: { playerId: string }) {
     <section className="season" id="season" aria-labelledby="season-h">
       <div className="season-top">
         <div>
-          <span className="season-kicker">🏆 Season recap</span>
+          <span className="season-kicker">{pro ? "Season stats" : "🏆 Season recap"}</span>
           <h2 id="season-h">{r ? `${r.first_name}'s ${year} season` : `${year} season`}</h2>
         </div>
         <select className="input season-year" value={year} onChange={(e) => setYear(+e.target.value)} aria-label="Season">

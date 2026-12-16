@@ -128,6 +128,7 @@ export async function getClubData(): Promise<ClubData> {
       supabase.from("moments").select("id,player_id,kind,match_id,goal_id,headline,detail,created_at").eq("club_id", clubId).order("created_at", { ascending: false }).limit(60),
       supabase.from("matches").select("id,potm_player_id").eq("club_id", clubId).not("potm_player_id", "is", null),
       supabase.from("matches").select("id,live_state").eq("club_id", clubId).not("live_state", "is", null),
+      supabase.from("teams").select("id,style").eq("club_id", clubId),
       supabase.from("player_away").select("id,player_id,from_date,to_date,note").eq("club_id", clubId).gte("to_date", new Date(Date.now() - 864e5).toISOString().slice(0, 10)).order("from_date"),
     ]);
   };
@@ -142,7 +143,7 @@ export async function getClubData(): Promise<ClubData> {
   const mine = mems.find((m) => m.club_id === wanted) ?? mems[0];
   const clubId = mine.club_id;
 
-  const [teams, players, drills, sessions, attendance, members, memberTeams, memberPlayers, playerTeams, rolePerms, playerNotes, sessionNotes, announcements, replies, loads, evaluations, goals, goalUpdates, profile, inbox, prefs, matches, matchPlayers, matchReplies, selfReviews, chatAllowed, chats, brand, lineups, fitnessDays, fitnessResults, fitnessBands, injuries, trials, trialDates, trialApplicants, trialAttendance, trialRatings, planRow, avatarRows, reviewRows, reportRows, aiRow, videoRows, videoJobs, scorerRows, numberRows, videoAiRows, trainingRows, ownerRow, groundRow, momentRows, potmRows, liveRows, awayRows] =
+  const [teams, players, drills, sessions, attendance, members, memberTeams, memberPlayers, playerTeams, rolePerms, playerNotes, sessionNotes, announcements, replies, loads, evaluations, goals, goalUpdates, profile, inbox, prefs, matches, matchPlayers, matchReplies, selfReviews, chatAllowed, chats, brand, lineups, fitnessDays, fitnessResults, fitnessBands, injuries, trials, trialDates, trialApplicants, trialAttendance, trialRatings, planRow, avatarRows, reviewRows, reportRows, aiRow, videoRows, videoJobs, scorerRows, numberRows, videoAiRows, trainingRows, ownerRow, groundRow, momentRows, potmRows, liveRows, styleRows, awayRows] =
     // Use the early load unless it was for another club, or skipped staff data for someone who is now staff.
     guessed && mine.club_id === wanted && !(leanHint && mine.role !== "parent" && mine.role !== "player")
       ? guessed
@@ -221,7 +222,9 @@ export async function getClubData(): Promise<ClubData> {
       const on = new Set(aiRow.error ? [] : ((aiRow.data ?? []) as { id: string; match_ai: boolean }[]).filter((t) => t.match_ai).map((t) => t.id));
       const vid = new Set(videoAiRows.error ? [] : ((videoAiRows.data ?? []) as { id: string; video_ai: boolean }[]).filter((t) => t.video_ai).map((t) => t.id));
       const train = new Set(trainingRows.error ? [] : ((trainingRows.data ?? []) as { id: string; training_opt_in: boolean }[]).filter((t) => t.training_opt_in).map((t) => t.id));
-      return teamList.map((t) => ({ ...t, match_ai: on.has(t.id), video_ai: vid.has(t.id), training_opt_in: train.has(t.id) }));
+      // Each team's style (update 66); unset follows the age group.
+      const styles = new Map(styleRows.error ? [] : ((styleRows.data ?? []) as { id: string; style: "junior" | "pro" | null }[]).map((r) => [r.id, r.style]));
+      return teamList.map((t) => ({ ...t, match_ai: on.has(t.id), video_ai: vid.has(t.id), training_opt_in: train.has(t.id), style: styles.get(t.id) ?? null }));
     })(),
     players: playerList,
     drills: (drills.data ?? []) as Drill[],

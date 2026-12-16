@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { autoStyle } from "@/lib/style";
 import { useApp } from "../AppProvider";
 import { ConfirmButton, SheetFrame } from "./SheetFrame";
 import { errMsg } from "@/lib/format";
@@ -11,6 +12,7 @@ export function TeamSheet({ id }: { id: string | null }) {
   const { data, isAdmin, supabase, refresh, close, toast, setTeam } = useApp();
   const t = id ? data.teams.find((x) => x.id === id) : null;
   const [d, setD] = useState({ name: t?.name ?? "", age_group: t?.age_group ?? "", coach_name: t?.coach_name ?? "" });
+  const [style, setStyle] = useState<"" | "junior" | "pro">(t?.style ?? "");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   if (!isAdmin) return <SheetFrame title="Teams">Only club admins can manage teams.</SheetFrame>;
@@ -25,6 +27,14 @@ export function TeamSheet({ id }: { id: string | null }) {
     if (res.error) {
       setBusy(false);
       return setErr(errMsg(res.error));
+    }
+    // The team's style (update 66), saved on its own so an older database still saves the rest.
+    if ((t?.style ?? "") !== style) {
+      const st = await supabase.from("teams").update({ style: style || null }).eq("id", res.data.id as string);
+      if (st.error && !/style/.test(st.error.message)) {
+        setBusy(false);
+        return setErr(errMsg(st.error));
+      }
     }
     if (!t) setTeam(res.data.id as string);
     toast(t ? "Team saved" : "Team added");
@@ -72,6 +82,19 @@ export function TeamSheet({ id }: { id: string | null }) {
           <input className="input" id="t-coach" maxLength={80} value={d.coach_name} onChange={(e) => setD({ ...d, coach_name: e.target.value })} />
         </label>
       </div>
+      <label className="field">
+        <span>Style</span>
+        <select className="input" id="t-style" value={style} onChange={(e) => setStyle(e.target.value as "" | "junior" | "pro")}>
+          <option value="">Automatic: {autoStyle(d.age_group) === "pro" ? "Pro / NPL" : "Junior"} for this age group</option>
+          <option value="junior">Junior: celebrations and confetti</option>
+          <option value="pro">Pro / NPL: match-centre style</option>
+        </select>
+        <small className="muted">
+          {(style || autoStyle(d.age_group)) === "pro"
+            ? "Goals show as a broadcast-style banner, player cards show ratings from coach reviews, and highlights replace proud moments."
+            : "Goals and clean sheets get full-screen celebrations, taps get sparks, and player cards show what kids are proud of (no ratings)."}
+        </small>
+      </label>
       {t ? (
         <LogoPicker
           url={t.logo_url}

@@ -4,10 +4,14 @@ import { useState } from "react";
 import { useApp } from "./AppProvider";
 import { errMsg } from "@/lib/format";
 import { burst, buzz } from "@/lib/celebrate";
+import { teamStyle } from "@/lib/style";
 
 /** "Are you coming?" Yes / No for one player and one session, with an optional reason for No. */
 export function ReplyButtons({ sessionId, matchId, playerId, label, who }: { sessionId?: string; matchId?: string; playerId: string; label?: string; who?: string }) {
-  const { repliesFor, matchRepliesFor, supabase, refresh, toast, patch } = useApp();
+  const { data, repliesFor, matchRepliesFor, supabase, refresh, toast, patch } = useApp();
+  // Pro / NPL teams: a crisp tap, no sparks.
+  const teamId = matchId ? data.matches.find((m) => m.id === matchId)?.team_id : data.sessions.find((x) => x.id === sessionId)?.team_id;
+  const pro = teamStyle(data.teams.find((t) => t.id === teamId)) === "pro";
   const current = matchId ? matchRepliesFor(matchId).get(playerId) : repliesFor(sessionId!).get(playerId);
   const [askNote, setAskNote] = useState(false);
   const [note, setNote] = useState(current?.note ?? "");
@@ -52,7 +56,7 @@ export function ReplyButtons({ sessionId, matchId, playerId, label, who }: { ses
           disabled={busy}
           onClick={(e) => {
             // A little celebration for "yes, we'll be there".
-            if (current?.going !== true) {
+            if (current?.going !== true && !pro) {
               const el = e.currentTarget;
               el.classList.remove("pop");
               void el.offsetWidth;

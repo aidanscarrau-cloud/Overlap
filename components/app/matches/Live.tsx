@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { askGoalCelebration, buzz, confetti, onGoalCelebration } from "@/lib/celebrate";
+import { teamStyle } from "@/lib/style";
 import { useApp } from "../AppProvider";
 import { pingPush } from "@/lib/push-client";
 import { errMsg } from "@/lib/format";
@@ -96,16 +97,38 @@ function markSeen(ids: string[]) {
 /** The big moment: a full-screen GOAL! in club colours, with confetti and a buzz. Tap anywhere to close. */
 function GoalCelebration({ m, ev, onDone }: { m: Match; ev: Ev; onDone: () => void }) {
   const { data } = useApp();
-  const team = data.teams.find((t) => t.id === m.team_id)?.name ?? "Us";
+  const teamRow = data.teams.find((t) => t.id === m.team_id);
+  const team = teamRow?.name ?? "Us";
+  // Pro / NPL teams: a broadcast-style banner, not confetti.
+  const pro = teamStyle(teamRow) === "pro";
   useEffect(() => {
-    confetti();
-    buzz(0);
+    if (!pro) confetti();
     try {
-      navigator.vibrate?.([70, 50, 70, 50, 160]);
+      navigator.vibrate?.(pro ? 40 : [70, 50, 70, 50, 160]);
     } catch {}
-    const t = setTimeout(onDone, 5000);
+    const t = setTimeout(onDone, pro ? 6000 : 5000);
     return () => clearTimeout(t);
-  }, [onDone]);
+  }, [onDone, pro]);
+  if (pro)
+    return createPortal(
+      <div className="goal-banner" role="alert" onClick={onDone}>
+        <span className="gb-tag">{ev.kind === "ft" ? "FULL TIME" : "GOAL"}</span>
+        <span className="gb-main">
+          <b>{ev.kind === "ft" ? "Clean sheet" : (ev.scorer ?? team)}</b>
+          <small>
+            {ev.kind === "ft" ? "Nothing conceded" : [ev.minute ? `${ev.minute}'` : "", ev.assist ? `assist ${ev.assist}` : ""].filter(Boolean).join(" · ")}
+          </small>
+        </span>
+        <span className="gb-score">
+          <small>{team}</small>
+          <b>
+            {ev.our}–{ev.their}
+          </b>
+          <small>{m.opponent}</small>
+        </span>
+      </div>,
+      document.querySelector(".look-root") ?? document.body,
+    );
   return createPortal(
     <div className="goal-cele" role="alert" onClick={onDone}>
       {ev.kind === "ft" ? (
@@ -186,8 +209,8 @@ export function LiveConsole({ m }: { m: Match }) {
     setScorer(null);
     if (error) return toast(/live_event/.test(error.message) ? "Live scores need the latest database update (59)." : errMsg(error));
     pingPush(); // families hear about it now, not at the next check
-    if (kind === "goal" || (kind === "ft" && (feed?.their ?? 0) === 0)) {
-      confetti(); // a goal, or full time with a clean sheet
+    if ((kind === "goal" || (kind === "ft" && (feed?.their ?? 0) === 0)) && teamStyle(data.teams.find((t) => t.id === m.team_id)) !== "pro") {
+      confetti(); // a goal, or full time with a clean sheet (junior teams)
       buzz(30);
     }
     await reload();

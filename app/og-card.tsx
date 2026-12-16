@@ -131,7 +131,7 @@ export async function momentCard(o: { headline: string; detail: string; kind: "m
 }
 
 /** A player's season as a tall picture (1080 x 1350, the shape phones and Instagram show best). */
-export async function seasonCard(r: SeasonRecap, club: { name: string; logo?: string | null; primary?: string | null; accent?: string | null }) {
+export async function seasonCard(r: SeasonRecap, club: { name: string; logo?: string | null; primary?: string | null; accent?: string | null }, pro = false) {
   const bg = club.primary && /^#[0-9a-f]{6}$/i.test(club.primary) ? club.primary : "#17181c";
   const accent = club.accent && /^#[0-9a-f]{6}$/i.test(club.accent) ? club.accent : "#f29130";
   const light = lum(bg) > 0.45;
@@ -160,7 +160,7 @@ export async function seasonCard(r: SeasonRecap, club: { name: string; logo?: st
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", marginTop: 90, gap: 10 }}>
-          <div style={{ fontSize: 36, fontWeight: 600, color: accent, letterSpacing: 4, textTransform: "uppercase" }}>{`🏆 ${r.year} season`}</div>
+          <div style={{ fontSize: 36, fontWeight: 600, color: accent, letterSpacing: 4, textTransform: "uppercase" }}>{pro ? `${r.year} season` : `🏆 ${r.year} season`}</div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 26 }}>
             <div style={{ fontFamily: "Barlow Condensed", fontSize: name.length > 14 ? 118 : 150, lineHeight: 1, letterSpacing: -1 }}>{name}</div>
             {r.shirt != null && <div style={{ fontFamily: "Barlow Condensed", fontSize: 80, color: accent }}>{`#${r.shirt}`}</div>}
@@ -198,7 +198,7 @@ export async function seasonCard(r: SeasonRecap, club: { name: string; logo?: st
 
 /** A player card as a picture (1080 x 1512, the card's shape), to keep or share. Same design as on screen. */
 export async function playerCardImage(
-  o: { first: string; last: string; shirt: number | null; position: string; team: string; year: number; stats: { n: number; l: string }[]; potm: number },
+  o: { first: string; last: string; shirt: number | null; position: string; team: string; year: number; stats: { n: number | string; l: string }[]; potm: number; ovr?: number | null },
   club: { name: string; logo?: string | null; primary?: string | null; accent?: string | null },
 ) {
   const bg = club.primary && /^#[0-9a-f]{6}$/i.test(club.primary) ? club.primary : "#17181c";
@@ -216,9 +216,10 @@ export async function playerCardImage(
           }}
         >
           <div style={{ display: "flex", alignItems: "flex-start", gap: 28 }}>
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <div style={{ fontFamily: "Barlow Condensed", fontSize: 200, lineHeight: 0.85, color: gold }}>{o.shirt != null ? String(o.shirt) : "–"}</div>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: o.ovr != null ? "center" : "flex-start" }}>
+              <div style={{ fontFamily: "Barlow Condensed", fontSize: 200, lineHeight: 0.85, color: gold }}>{o.ovr != null ? String(o.ovr) : o.shirt != null ? String(o.shirt) : "–"}</div>
               <div style={{ fontSize: 48, fontWeight: 600, letterSpacing: 4, marginTop: 14 }}>{o.position}</div>
+              {o.ovr != null && <div style={{ fontSize: 36, fontWeight: 500, opacity: 0.75, marginTop: 4 }}>{`#${o.shirt ?? "–"}`}</div>}
             </div>
             <div style={{ display: "flex", flex: 1 }} />
             {logo ? (
@@ -245,7 +246,7 @@ export async function playerCardImage(
               </div>
             ))}
           </div>
-          {o.potm > 0 && <div style={{ display: "flex", justifyContent: "center", marginTop: 30, fontSize: 40, fontWeight: 600, color: gold }}>{`⭐ Player of the match ×${o.potm}`}</div>}
+          {o.potm > 0 && <div style={{ display: "flex", justifyContent: "center", marginTop: 30, fontSize: 40, fontWeight: 600, color: gold }}>{`${o.ovr != null ? "" : "⭐ "}Player of the match ×${o.potm}`}</div>}
           <div style={{ display: "flex", justifyContent: "center", marginTop: 26, fontSize: 30, opacity: 0.6 }}>{`${club.name} · on Overlap`}</div>
         </div>
       </div>
