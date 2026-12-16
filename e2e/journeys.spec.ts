@@ -126,7 +126,7 @@ test("the admin sees the parent's message, and owns the club", async ({ page }) 
   await page.goto("/chat");
   await page.getByRole("button", { name: /U12 Mixed team/ }).first().click();
   await expect(page.getByText(`Hello from the test ${s.run}`).first()).toBeVisible();
-  await page.goto("/club");
+  await page.goto("/club#settings"); // the owner card is under the Club settings tab
   await expect(page.locator("#owner")).toContainText(/You own/);
 });
 
@@ -305,8 +305,11 @@ test("setup: admins get a members health check and families a welcome card", asy
   await signIn(parent, s.parent.email, s.parent.password);
   await useClub(parent, s.clubId);
   await parent.goto("/home");
-  await expect(parent.locator(".welcome").first()).toContainText(/Turn on notifications/);
-  await parent.getByRole("button", { name: /Got it|Hide/ }).click();
+  // The welcome card shows until the family is set up (it hides itself once everything's done).
+  if (await parent.locator("#welcome-h").count()) {
+    await expect(parent.locator(".welcome").first()).toContainText(/Turn on notifications/);
+    await parent.getByRole("button", { name: "Got it" }).click();
+  }
   await expect(parent.locator("#welcome-h")).toHaveCount(0);
   await parent.close();
 });

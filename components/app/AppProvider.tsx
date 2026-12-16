@@ -258,6 +258,34 @@ export function AppProvider({ data: serverData, initialTeam, children }: { data:
     window.addEventListener("pagehide", flush);
     return () => window.removeEventListener("pagehide", flush);
   }, [commitPending]);
+
+  /* Always up to date: fresh data when someone comes back to the app (after 30 seconds away) and every 2 minutes
+   * while it's on screen, so coaches see replies arrive without pulling to refresh. Never while they're typing,
+   * have a form open, or could still press Undo. */
+  const sheetOpen = useRef(false);
+  sheetOpen.current = sheet !== null;
+  useEffect(() => {
+    let last = Date.now();
+    const busy = () => {
+      const el = document.activeElement as HTMLElement | null;
+      const typing = !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
+      return typing || sheetOpen.current || !!pendingDelete.current || !!document.querySelector(".overlay");
+    };
+    const fresh = (minGap: number) => {
+      if (document.visibilityState !== "visible" || !navigator.onLine || busy() || Date.now() - last < minGap) return;
+      last = Date.now();
+      router.refresh();
+    };
+    const onShow = () => fresh(30_000);
+    document.addEventListener("visibilitychange", onShow);
+    window.addEventListener("focus", onShow);
+    const t = setInterval(() => fresh(110_000), 120_000);
+    return () => {
+      document.removeEventListener("visibilitychange", onShow);
+      window.removeEventListener("focus", onShow);
+      clearInterval(t);
+    };
+  }, [router]);
   const later = useCallback(
     (o: { message: string; hide: (d: ClubData) => ClubData; run: () => PromiseLike<{ error: unknown }> }) => {
       void commitPending();

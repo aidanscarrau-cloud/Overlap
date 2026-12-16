@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { SearchButton } from "./Search";
 import { useApp } from "./AppProvider";
 import { SheetHost } from "./sheets/SheetHost";
 import { ROLES } from "@/lib/constants";
@@ -157,6 +158,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           )}
         </div>
         <nav className="snav" aria-label="Sections">
+          <SearchButton className="search-link" label="Search" />
           <Link
             href="/notifications"
             prefetch
@@ -242,6 +244,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               )}
             </div>
           </div>
+          <SearchButton />
           <Bell unread={unread} />
           <Link
             className="av"

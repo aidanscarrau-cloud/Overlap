@@ -28,8 +28,46 @@ import {
   type Perm,
 } from "@/lib/permissions";
 
+/* Club & members is grouped into tabs, most-used first, instead of one long page. The tab is in the address
+ * (#members, #invites, ...) so links and the back button work, and it's remembered for next time. */
+type ClubTab = "members" | "invites" | "teams" | "settings" | "permissions" | "account";
+const TAB_LABEL: Record<ClubTab, string> = { members: "Members", invites: "Invites", teams: "Teams", settings: "Club settings", permissions: "Permissions", account: "My account" };
+
 export function ClubPage() {
   const { data, isAdmin, can } = useApp();
+  const family = data.role === "player" || data.role === "parent";
+  const tabs: ClubTab[] = family
+    ? ["account"]
+    : ([
+        ...((isAdmin || can("members.view")) ? ["members"] : []),
+        ...((isAdmin || can("invites.create")) ? ["invites"] : []),
+        ...(isAdmin ? ["teams", "settings", "permissions"] : []),
+        "account",
+      ] as ClubTab[]);
+  const [tab, setTab] = useState<ClubTab>(tabs[0]);
+  useEffect(() => {
+    const fromHash = window.location.hash.slice(1) as ClubTab;
+    let saved: ClubTab | null = null;
+    try {
+      saved = localStorage.getItem("overlap-club-tab") as ClubTab | null;
+    } catch {}
+    const pick = tabs.includes(fromHash) ? fromHash : saved && tabs.includes(saved) ? saved : null;
+    if (pick) setTab(pick);
+    const onHash = () => {
+      const h = window.location.hash.slice(1) as ClubTab;
+      if (tabs.includes(h)) setTab(h);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tabs.join(",")]);
+  const choose = (t: ClubTab) => {
+    setTab(t);
+    try {
+      localStorage.setItem("overlap-club-tab", t);
+    } catch {}
+    window.history.replaceState(null, "", `#${t}`);
+  };
   return (
     <>
       <div className="phead">
@@ -37,27 +75,40 @@ export function ClubPage() {
           <div className="eyebrow">
             {ROLES[data.role]} · {data.club.name}
           </div>
-          <h1>
-            {data.role === "player" || data.role === "parent"
-              ? "Your account"
-              : "Club & members"}
-          </h1>
+          <h1>{family ? "Your account" : "Club & members"}</h1>
         </div>
       </div>
+      {tabs.length > 1 && (
+        <div className="subtabs club-tabs" role="tablist" aria-label="Club sections">
+          {tabs.map((t) => (
+            <button key={t} role="tab" aria-selected={tab === t} onClick={() => choose(t)}>
+              {TAB_LABEL[t]}
+            </button>
+          ))}
+        </div>
+      )}
       <div style={{ display: "grid", gap: 16 }}>
-        {isAdmin && <HealthCheck />}
-        {isAdmin && <ClubSettings />}
-        {isAdmin && <OwnerCard />}
-        {isAdmin && <GroundCard />}
-        {isAdmin && <QuietHours />}
-        {isAdmin && <SampleDataCard />}
-        {isAdmin && <TeamsCard />}
-        {isAdmin && <RolesCard />}
-        {(isAdmin || can("invites.create")) && <InvitesCard />}
-        {(isAdmin || can("members.view")) && <MembersCard />}
-        {isAdmin && <ViewAsCard />}
-        {isAdmin && <DataCard />}
-        <AccountCard />
+        {tab === "members" && (
+          <>
+            {isAdmin && <HealthCheck />}
+            <MembersCard />
+            {isAdmin && <ViewAsCard />}
+          </>
+        )}
+        {tab === "invites" && <InvitesCard />}
+        {tab === "teams" && <TeamsCard />}
+        {tab === "settings" && (
+          <>
+            <ClubSettings />
+            <GroundCard />
+            <QuietHours />
+            <OwnerCard />
+            <SampleDataCard />
+            <DataCard />
+          </>
+        )}
+        {tab === "permissions" && <RolesCard />}
+        {tab === "account" && <AccountCard />}
       </div>
     </>
   );
@@ -589,7 +640,21 @@ function InvitesCard() {
 function MembersCard() {
   const { data, isAdmin } = useApp();
   const order: Role[] = ["admin", "coach", "assistant", "player", "parent"];
-  const members = [...data.members].sort(
+  const [q, setQ] = useState("");
+  // Opened from search ("/club?q=Name#members"): start filtered to that person.
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get("q");
+    if (fromUrl) setQ(fromUrl);
+  }, []);
+  const query = q.trim().toLowerCase();
+  // Search by name, role, team or linked child.
+  const matches = (m: Member) =>
+    !query ||
+    [m.full_name, ROLES[m.role], ...data.teams.filter((t) => m.team_ids.includes(t.id)).map((t) => t.name), ...data.players.filter((p) => m.player_ids.includes(p.id)).map((p) => p.full_name)]
+      .join(" ")
+      .toLowerCase()
+      .includes(query);
+  const members = [...data.members].filter(matches).sort(
     (a, b) =>
       order.indexOf(a.role) - order.indexOf(b.role) ||
       a.full_name.localeCompare(b.full_name),
@@ -604,6 +669,13 @@ function MembersCard() {
         </span>
       </div>
       <div className="card-b mlist">
+        {(data.members.length > 6 || !!q) && (
+          <label className="search-box">
+            <span className="sr-only">Search members</span>
+            <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, team or child" />
+          </label>
+        )}
+        {query && !members.length && <p className="muted">Nobody matches &ldquo;{q}&rdquo;.</p>}
         {members.map((m) => (
           <MemberRow
             key={m.id}

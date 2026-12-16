@@ -1808,3 +1808,23 @@ button.pl-slot:not([data-empty]){cursor:grab}
 .md-day-list{margin:0;font-size:14px;line-height:1.5}
 .md-day-note{margin:0;font-size:13.5px}
 .md-day-link{justify-self:start}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.search-box{display:block;margin-bottom:6px}
+.club-tabs{margin:0 0 14px}
+
+/* ---------- Search ---------- */
+.search-overlay{align-items:flex-start}
+.search-sheet{width:min(640px,100%);max-height:min(80vh,720px);display:flex;flex-direction:column;margin-top:max(12px,env(safe-area-inset-top));border-radius:18px}
+.search-top{display:flex;gap:8px;padding:12px;border-bottom:1px solid var(--line)}
+.search-top .input{flex:1;font-size:16px}
+.search-results{overflow:auto;padding:6px 12px 14px;display:grid;gap:12px}
+.search-results h3{margin:8px 0 4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.search-hit{display:grid;gap:2px;width:100%;text-align:left;background:none;border:0;border-radius:12px;padding:9px 10px;font:inherit;color:inherit;cursor:pointer}
+.search-hit:hover,.search-hit:focus-visible{background:var(--surface-2)}
+.search-hit small{color:var(--muted);font-size:13px}
+.snav .search-link{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+/* Coach home: the wet weather button stays beside the greeting, not under it. */
+.md-hello-row{flex-wrap:nowrap;align-items:flex-start}
+.md-hello-row>div{min-width:0}
+.md-hello-row>.btn{flex:none;white-space:nowrap;margin-top:2px}
+[data-look="club"] .md-hello.md-hello-row{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:flex-start;gap:12px}

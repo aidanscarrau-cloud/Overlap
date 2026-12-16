@@ -105,12 +105,14 @@ export function Welcome() {
     ...(data.chatAllowed ? [{ done: false, title: "Chat with the team", body: <span>Team news and questions go in <Link href="/chat">Chat</Link>.</span>, optional: true }] : []),
   ];
   const all = steps.filter((s) => !s.optional).every((s) => s.done);
+  // Everything that matters is done: the card gets out of the way by itself.
+  if (all) return null;
   return (
     <section className="welcome" aria-labelledby="welcome-h">
       <div className="welcome-top">
-        <h2 id="welcome-h">{all ? "You're all set ✓" : `Welcome to ${data.club.name}`}</h2>
+        <h2 id="welcome-h">Welcome to {data.club.name}</h2>
         <button type="button" className="btn sm ghost" onClick={() => remember("done")}>
-          {all ? "Hide" : "Got it"}
+          Got it
         </button>
       </div>
       <ol className="welcome-steps">
