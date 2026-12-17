@@ -5,6 +5,7 @@ import { useApp } from "../AppProvider";
 import { errMsg } from "@/lib/format";
 import { timeAgo } from "../views/Announcements";
 import type { Player, Team } from "@/lib/types";
+import { adultTeam } from "@/lib/style";
 
 /* "Who hasn't joined yet": players in this team with no family on Overlap, and what's been done about it.
  * One tap to share an invite link (WhatsApp, text), email it, or send a reminder to the address used before. */
@@ -25,11 +26,14 @@ export function JoinTracker({ team, players }: { team: Team; players: Player[] }
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const ids = missing.map((p) => p.id).join(",");
+  // Adult teams (update 68): the player joins themselves, so the invite is a player invite and the words change.
+  const adult = adultTeam(team);
+  const inviteRole = adult ? "player" : "parent";
 
   const load = useCallback(async () => {
     if (!ids) return;
     const cols = "code,player_id,uses,max_uses,created_at";
-    const q = (c: string) => supabase.from("invites").select(c).in("player_id", ids.split(",")).eq("role", "parent").gt("expires_at", new Date().toISOString()).order("created_at");
+    const q = (c: string) => supabase.from("invites").select(c).in("player_id", ids.split(",")).eq("role", inviteRole).gt("expires_at", new Date().toISOString()).order("created_at");
     let res = await q(cols + ",sent_to,sent_at,sent_count");
     if (res.error && /sent_/.test(res.error.message)) res = await q(cols); // before update 55
     const m = new Map<string, Inv>();
@@ -38,7 +42,7 @@ export function JoinTracker({ team, players }: { team: Team; players: Player[] }
       if (!prev || (i.sent_at ?? i.created_at) > (prev.sent_at ?? prev.created_at)) m.set(i.player_id, i);
     });
     setInvites(m);
-  }, [supabase, ids]);
+  }, [supabase, ids, inviteRole]);
   useEffect(() => {
     load();
   }, [load]);
@@ -60,7 +64,7 @@ export function JoinTracker({ team, players }: { team: Team; players: Player[] }
     if (have) return have;
     const { data: row, error } = await supabase
       .from("invites")
-      .insert({ club_id: data.club.id, role: "parent", team_id: team.id, player_id: p.id, max_uses: 2, expires_at: new Date(Date.now() + 60 * 864e5).toISOString() })
+      .insert({ club_id: data.club.id, role: inviteRole, team_id: team.id, player_id: p.id, max_uses: adult ? 1 : 2, expires_at: new Date(Date.now() + 60 * 864e5).toISOString() })
       .select("code,player_id,uses,max_uses,created_at")
       .single();
     if (error) {
@@ -71,7 +75,11 @@ export function JoinTracker({ team, players }: { team: Team; players: Player[] }
     setInvites((m) => new Map(m).set(p.id, inv));
     return inv;
   }
-  const message = (p: Player, code: string) => `Hi! ${data.club.name} is trialling Overlap for ${team.name}. Join to see ${first(p)}'s training and matches and reply in one tap: ${link(code)}`;
+  const message = (p: Player, code: string) =>
+    adult
+      ? `Hi ${first(p)}! ${data.club.name} is using Overlap for ${team.name}. Join to see training and matches and reply in one tap: ${link(code)}`
+      : `Hi! ${data.club.name} is trialling Overlap for ${team.name}. Join to see ${first(p)}'s training and matches and reply in one tap: ${link(code)}`;
+  const fam = (n: number) => (adult ? (n === 1 ? "player" : "players") : n === 1 ? "family" : "families");
 
   async function share(p: Player) {
     setBusy(p.id);
@@ -82,7 +90,7 @@ export function JoinTracker({ team, players }: { team: Team; players: Player[] }
         if (navigator.share) await navigator.share({ text });
         else {
           await navigator.clipboard.writeText(text);
-          toast(`Invite for ${first(p)}'s family copied. Paste it into a text or WhatsApp.`);
+          toast(`Invite for ${adult ? first(p) : `${first(p)}'s family`} copied. Paste it into a text or WhatsApp.`);
         }
       } catch (e) {
         if ((e as Error).name !== "AbortError") {
@@ -129,21 +137,21 @@ export function JoinTracker({ team, players }: { team: Team; players: Player[] }
   }
   const emailed = missing.filter((p) => invites.get(p.id)?.sent_to);
   async function remindAll() {
-    if (!confirm(`Email a reminder to ${emailed.length} ${emailed.length === 1 ? "family" : "families"}?`)) return;
+    if (!confirm(`Email a reminder to ${emailed.length} ${fam(emailed.length)}?`)) return;
     setBusy("all");
     let n = 0;
     for (let i = 0; i < emailed.length; i += 20) n += await send(emailed.slice(i, i + 20).map((p) => ({ p, to: invites.get(p.id)!.sent_to! })));
     setBusy(null);
-    toast(n ? `Reminders sent to ${n} ${n === 1 ? "family" : "families"}` : "No reminders were sent.");
+    toast(n ? `Reminders sent to ${n} ${fam(n)}` : "No reminders were sent.");
   }
 
   return (
     <section className="join-track" id="join" aria-labelledby="join-h">
       <button type="button" className="join-head" aria-expanded={open} onClick={() => setOpen((o) => !o)} disabled={!missing.length}>
         <span>
-          <b id="join-h">{missing.length ? `${missing.length} ${missing.length === 1 ? "family hasn't" : "families haven't"} joined yet` : "Every family has joined ✓"}</b>
+          <b id="join-h">{missing.length ? `${missing.length} ${fam(missing.length)} ${missing.length === 1 ? "hasn't" : "haven't"} joined yet` : adult ? "Every player has joined ✓" : "Every family has joined ✓"}</b>
           <small>
-            {joined} of {players.length} players have a family on Overlap
+            {adult ? `${joined} of ${players.length} players are on Overlap` : `${joined} of ${players.length} players have a family on Overlap`}
           </small>
         </span>
         <span className="join-bar" aria-hidden="true">
@@ -183,7 +191,7 @@ export function JoinTracker({ team, players }: { team: Team; players: Player[] }
                   </div>
                   {emailFor === p.id && (
                     <form className="join-email" onSubmit={(e) => { e.preventDefault(); emailOne(p); }}>
-                      <input className="input" type="email" autoFocus placeholder={`${first(p)}'s parent's email`} value={email} onChange={(e) => setEmail(e.target.value)} aria-label={`Email for ${p.full_name}'s family`} />
+                      <input className="input" type="email" autoFocus placeholder={adult ? `${first(p)}'s email` : `${first(p)}'s parent's email`} value={email} onChange={(e) => setEmail(e.target.value)} aria-label={adult ? `Email for ${p.full_name}` : `Email for ${p.full_name}'s family`} />
                       <button className="btn primary sm" type="submit" disabled={!!busy}>
                         {busy === p.id ? "Sending…" : "Send invite"}
                       </button>
@@ -198,7 +206,7 @@ export function JoinTracker({ team, players }: { team: Team; players: Player[] }
               {busy === "all" ? "Sending…" : `Email a reminder to all ${emailed.length}`}
             </button>
           )}
-          <p className="muted join-note">Each link joins one family to their own player, and a second parent can use it too. Links last 60 days.</p>
+          <p className="muted join-note">{adult ? "Each link joins one player to their own profile. Links last 60 days." : "Each link joins one family to their own player, and a second parent can use it too. Links last 60 days."}</p>
         </>
       )}
     </section>

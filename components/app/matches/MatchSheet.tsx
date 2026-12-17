@@ -13,6 +13,10 @@ import { useDragPlayers } from "./useDragPlayers";
 import { LiveConsole } from "./Live";
 import { DEFAULT_LENGTH, FORMATIONS, backLine, formationFor } from "@/lib/formations";
 import { HA_LABEL, RESULT_WORD, resultOf } from "@/lib/matches";
+import { lineupState, lineupTime, roleKnown } from "@/lib/lineup";
+import { audience } from "@/lib/style";
+
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 import {errMsg, hhmm, isoInDays, parseD, todayIso, clock} from "@/lib/format";
 import type { HomeAway, Match, MatchFormat, MatchPlayer, MatchStatus, Player } from "@/lib/types";
 
@@ -331,7 +335,8 @@ function SquadPicker({ match }: { match: Match }) {
     });
   }
 
-  async function save(announce: boolean) {
+  // "release": save, announce the squad and send the starting line-up to players and parents now (update 68).
+  async function save(announce: boolean, release = false) {
     setBusy(true);
     try {
       const keep = [...picks.keys()];
@@ -350,8 +355,13 @@ function SquadPicker({ match }: { match: Match }) {
         .update({ formation: formation.name, ...(announce ? { squad_published: true } : {}) })
         .eq("id", match.id);
       if (error) throw error;
-      if (announce) pingPush();
-      toast(announce ? "Squad announced. Players and parents have been told." : "Squad saved");
+      if (release) {
+        const r = await supabase.rpc("set_lineup_release", { p_match: match.id, p_mode: "now" });
+        if (r.error) throw r.error;
+      }
+      if (announce || release) pingPush();
+      const who = cap(audience(data.teams.find((t) => t.id === match.team_id)));
+      toast(release ? `Line-up released. ${who} have been told.` : announce ? `Squad announced. ${who} have been told.` : "Squad saved");
       refresh();
     } catch (e) {
       toast(errMsg(e));
@@ -488,9 +498,10 @@ function SquadPicker({ match }: { match: Match }) {
           )}
         </div>
       </div>
+      <LineupRelease match={match} busy={busy} setBusy={setBusy} />
       <div className="sheet-actions">
         <span className="muted" style={{ fontSize: 13, marginRight: "auto" }}>
-          {match.squad_published ? "✓ Squad announced: players and parents can see it." : "Only coaches can see the squad until you announce it."}
+          {match.squad_published ? `✓ Squad announced: ${audience(data.teams.find((t) => t.id === match.team_id))} can see who's in it.` : "Only coaches can see the squad until you announce it."}
         </span>
         <button className="btn" type="button" disabled={busy} onClick={() => save(false)}>
           Save
@@ -500,7 +511,63 @@ function SquadPicker({ match }: { match: Match }) {
             Save and announce squad
           </button>
         )}
+        {lineupState(match) !== "off" && lineupState(match) !== "out" && match.date >= todayIso() && (
+          <button className={`btn ${match.squad_published ? "primary" : ""}`} type="button" disabled={busy || starters === 0} onClick={() => save(true, true)}>
+            Save and release line-up now
+          </button>
+        )}
       </div>
+    </div>
+  );
+}
+
+/* When the starting line-up goes to players and parents (update 68), with Hold / Back to automatic. */
+function LineupRelease({ match, busy, setBusy }: { match: Match; busy: boolean; setBusy: (b: boolean) => void }) {
+  const { data, supabase, refresh, toast } = useApp();
+  const state = lineupState(match);
+  const who = audience(data.teams.find((t) => t.id === match.team_id));
+  if (state === "off" || match.status !== "scheduled" || match.date < todayIso()) {
+    return state === "off" && match.lineup_out_at === null && match.squad_published && match.status === "scheduled" ? (
+      <p className="lineup-note muted">{cap(who)} see who&apos;s in the squad, not who starts. An admin can change this on the team.</p>
+    ) : null;
+  }
+  async function setMode(mode: "hold" | "auto") {
+    setBusy(true);
+    const { error } = await supabase.rpc("set_lineup_release", { p_match: match.id, p_mode: mode });
+    setBusy(false);
+    if (error) return toast(errMsg(error));
+    toast(mode === "hold" ? "Line-up held back until you release it" : "Line-up goes out automatically");
+    refresh();
+  }
+  const when = lineupTime(match.lineup_out_at);
+  return (
+    <div className={`lineup-note lineup-${state}`} role="status">
+      <span>
+        {state === "out" ? (
+          <>
+            <b>✓ Starting line-up is out</b>
+            {match.lineup_sent_at ? ` (sent ${lineupTime(match.lineup_sent_at)})` : ""}. If you change it, only the players whose spot changes are told.
+          </>
+        ) : state === "held" ? (
+          <>
+            <b>Line-up held back.</b> {cap(who)} won&apos;t see who starts until you release it.
+          </>
+        ) : (
+          <>
+            <b>Starting line-up goes out {when}</b>
+            {match.squad_published ? "" : " once the squad is announced"}. Until then only coaches see who starts.
+          </>
+        )}
+      </span>
+      {state === "held" ? (
+        <button className="linklike" type="button" disabled={busy} onClick={() => setMode("auto")}>
+          Send automatically instead
+        </button>
+      ) : state === "scheduled" ? (
+        <button className="linklike" type="button" disabled={busy} onClick={() => setMode("hold")}>
+          Hold it back
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -677,11 +744,14 @@ export function MatchView({ match }: { match: Match }) {
   const teamName = data.teams.find((t) => t.id === match.team_id)?.name ?? "";
   const mine = myPlayers.filter((p) => p.team_ids.includes(match.team_id));
   const rows = squadOf(match.id);
-  const byId = new Map(data.players.map((p) => [p.id, p]));
+  // Players and parents may not have every teammate loaded: the announced squad carries names (update 68).
+  const byId = new Map<string, Player>(data.players.map((p) => [p.id, p]));
+  rows.forEach((r) => !byId.has(r.player_id) && r.full_name && byId.set(r.player_id, { id: r.player_id, full_name: r.full_name, shirt_number: r.shirt_number ?? null } as Player));
   const formation = formationFor("11", match.formation);
   const bySlot = new Map<number, Player>();
-  rows.forEach((r) => r.role === "start" && r.slot !== null && byId.get(r.player_id) && bySlot.set(r.slot, byId.get(r.player_id)!));
-  const bench = rows.filter((r) => r.role === "bench").map((r) => byId.get(r.player_id)).filter(Boolean) as Player[];
+  const known = rows.filter(roleKnown);
+  known.forEach((r) => r.role === "start" && r.slot !== null && byId.get(r.player_id) && bySlot.set(r.slot, byId.get(r.player_id)!));
+  const bench = known.filter((r) => r.role === "bench").map((r) => byId.get(r.player_id)).filter(Boolean) as Player[];
   const res = resultOf(match);
   const upcoming = match.date >= todayIso() && match.status === "scheduled";
   const parent = data.role === "parent";
@@ -690,6 +760,13 @@ export function MatchView({ match }: { match: Match }) {
   const scorerRows = staff ? rows.filter((r) => r.goals > 0).map((r) => ({ name: byId.get(r.player_id)?.full_name ?? "Player", goals: r.goals })) : data.scorers.filter((x) => x.match_id === match.id).map((x) => ({ name: x.full_name, goals: x.goals }));
   const scorers = scorerRows.map((x) => `${x.name}${x.goals > 1 ? ` (${x.goals})` : ""}`);
   const announced = match.squad_published || match.status === "played";
+  // Who starts: coaching staff always; players and parents once the line-up is out (update 68).
+  const lineupOut = staff || !!match.lineup_out;
+  const lstate = lineupState(match);
+  const squadNames = rows
+    .map((r) => byId.get(r.player_id))
+    .filter((p): p is Player => !!p)
+    .sort((a, b) => (a.shirt_number ?? 999) - (b.shirt_number ?? 999) || a.full_name.localeCompare(b.full_name));
 
   return (
     <SheetFrame title={`${teamName} vs ${match.opponent}`}>
@@ -725,7 +802,7 @@ export function MatchView({ match }: { match: Match }) {
               const who = parent ? kidName(p) : "You";
               const text = !r
                 ? `${who} ${parent ? "isn't" : "aren't"} in the squad this time.`
-                : !staff
+                : !lineupOut || !roleKnown(r)
                   ? res
                     ? `${who} played.`
                     : `${who} ${parent ? "is" : "are"} in the squad.`
@@ -739,8 +816,25 @@ export function MatchView({ match }: { match: Match }) {
                 </p>
               );
             })}
-            {staff && pro && <Pitch formation={formation} bySlot={bySlot} highlight={new Set(mine.map((p) => p.id))} />}
-            {staff && bench.length > 0 && <p className="muted">Bench: {bench.map((p) => p.full_name).join(", ")}</p>}
+            {lineupOut && bySlot.size > 0 && (pro || !staff) && <Pitch formation={formation} bySlot={bySlot} highlight={new Set(mine.map((p) => p.id))} />}
+            {lineupOut && bench.length > 0 && <p className="muted">Bench: {bench.map((p) => p.full_name).join(", ")}</p>}
+            {!staff && !lineupOut && squadNames.length > 0 && (
+              <div className="squad-list">
+                <h3>
+                  {res ? "Played" : "In the squad"} <span className="muted">({squadNames.length})</span>
+                </h3>
+                <ul>
+                  {squadNames.map((p) => (
+                    <li key={p.id} className={mine.some((x) => x.id === p.id) ? "me" : undefined}>
+                      {p.shirt_number ? <b className="tnum">{p.shirt_number}</b> : null}
+                      {p.full_name}
+                    </li>
+                  ))}
+                </ul>
+                {upcoming && lstate === "scheduled" && match.lineup_out_at && <p className="muted">The starting line-up comes out {lineupTime(match.lineup_out_at)}.</p>}
+                {upcoming && lstate === "held" && <p className="muted">The coach will release the starting line-up soon.</p>}
+              </div>
+            )}
           </>
         ) : (
           upcoming && <p className="muted">The squad hasn&apos;t been announced yet.</p>

@@ -1060,6 +1060,18 @@ button.pro-li:hover{background:var(--surface)}
 .squad-name>span:last-child{display:grid;gap:3px;justify-items:start}
 .squad-name b{font-weight:500;font-size:14.5px}
 .squad-me{margin:0;font-size:15px}
+/* Line-up release (update 68) */
+.lineup-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0;padding:10px 12px;border-radius:12px;font-size:14px;background:var(--accent-soft);color:var(--ink);line-height:1.4}
+.lineup-note>span{flex:1 1 220px;min-width:0}
+.lineup-note.lineup-out{background:var(--good-bg,#e8f7ee);color:var(--good-ink,#14532d)}
+.lineup-note.lineup-held{background:var(--surface);border:1px dashed var(--line)}
+.squad-list{display:grid;gap:8px}
+.squad-list h3{margin:0;font-size:15px}
+.squad-list ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
+.squad-list li{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:14px;min-width:0;overflow-wrap:anywhere}
+.squad-list li b{min-width:20px;color:var(--muted);font-size:12.5px}
+.squad-list li.me{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.squad-list p{margin:0;font-size:13.5px}
 /* pitch */
 .pitch-lineup{position:relative;width:100%;aspect-ratio:68/80;border-radius:10px;background:linear-gradient(#2f7d4a,#2a7343);overflow:hidden}
 .pitch-lines{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:rgba(255,255,255,.55);stroke-width:.5;vector-effect:non-scaling-stroke}

@@ -1,5 +1,6 @@
 "use client";
 
+import { adultTeam } from "@/lib/style";
 import { ViewAsPicker } from "../ViewAs";
 import { Avatar } from "../Avatar";
 import { removeAvatarFile, uploadAvatar } from "@/lib/avatar";
@@ -455,10 +456,12 @@ function InvitesCard() {
                 className="input"
                 id="inv-team"
                 value={teamId}
-                onChange={(e) => (
-                  setTeamId(e.target.value),
-                  setPlayerId("__new")
-                )}
+                onChange={(e) => {
+                  setTeamId(e.target.value);
+                  setPlayerId("__new");
+                  // Adult teams have no parents: invite the player (update 68).
+                  if (role === "parent" && adultTeam(data.teams.find((t) => t.id === e.target.value))) setRole("player");
+                }}
               >
                 {isAdmin && (
                   <option value="">
@@ -474,6 +477,11 @@ function InvitesCard() {
                 ))}
               </select>
             </label>
+            {role === "parent" && adultTeam(data.teams.find((t) => t.id === teamId)) && (
+              <p className="notice" style={{ margin: 0 }}>
+                {teamName(teamId)} is an adult team: players join themselves. Choose Player unless this really is a parent.
+              </p>
+            )}
             {linkable && teamId && (
               <label className="field">
                 <span>

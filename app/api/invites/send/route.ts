@@ -4,7 +4,7 @@ import { mailer, sendClubMessage } from "@/lib/email-server";
 import { welcomeEmail } from "@/lib/trial-emails";
 import { allow } from "@/lib/rate-limit";
 
-// Emails parent invites made by the player import. Runs as the signed-in staff member: they can only send
+// Emails family invites (and adult teams' player invites, update 68) made by the player import and join tracker. Runs as the signed-in staff member: they can only send
 // invites the database lets them see (their own club and teams). Small batches keep each request quick.
 type Item = { code: string; email: string; parent_name?: string };
 
@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
   if (!items.length) return NextResponse.json({ ok: true, sent: 0, failed: [] });
   const { data: rows } = await supabase
     .from("invites")
-    .select("code,club_id,players(full_name),teams(name),clubs(name,logo_url,brand_primary,brand_accent)")
+    .select("code,club_id,role,players(full_name),teams(name),clubs(name,logo_url,brand_primary,brand_accent)")
     .in("code", items.map((i) => i.code.toUpperCase()));
   type One<T> = T | T[] | null;
   const one = <T,>(x: One<T>) => (Array.isArray(x) ? x[0] : x);
@@ -51,6 +51,7 @@ export async function POST(request: NextRequest) {
           team: one(r.teams as One<{ name: string }>)?.name ?? "the team",
           code: r.code as string,
           mode: "invite",
+          self: r.role === "player",
         }),
       );
       sent++;

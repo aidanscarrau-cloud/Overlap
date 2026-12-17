@@ -5,11 +5,12 @@ import { useApp } from "../AppProvider";
 import { DutyButtons } from "./DutyButtons";
 import { dutyWhen, open, useDuties } from "./useDuties";
 
-/* On a parent's home page: the duties they're on, and a few that still need someone. Parents only. */
+/* On a parent's home page: the duties they're on, and a few that still need someone. Parents, and players in adult
+ * teams (update 68); the database only gives a junior player's account no duties. */
 export function FamilyDuties() {
   const { data } = useApp();
   const { duties, reload } = useDuties(28);
-  if (data.role !== "parent" || !duties?.length) return null;
+  if ((data.role !== "parent" && data.role !== "player") || !duties?.length) return null;
   const tName = (id: string) => data.teams.find((t) => t.id === id)?.name ?? "";
   const mine = duties.filter((d) => d.mine);
   const needed = duties.filter((d) => !d.mine && open(d)).slice(0, 4);

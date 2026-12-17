@@ -1,6 +1,7 @@
 "use client";
 
 
+import { roleKnown } from "@/lib/lineup";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useApp } from "../AppProvider";
@@ -427,7 +428,7 @@ function FamilyHome() {
             </div>
             <p className="ticket-sub">
               {e.kind === "match"
-                ? [e.place, e.m?.meet_time ? `Arrive by ${time12(e.m.meet_time)}` : "", mp ? `${parent ? kidName(p) + " is" : "You're"} in the squad` : ""].filter(Boolean).join(" · ")
+                ? [e.place, e.m?.meet_time ? `Arrive by ${time12(e.m.meet_time)}` : "", mp ? `${parent ? kidName(p) + " is" : "You're"} ${e.m?.lineup_out && roleKnown(mp) ? (mp.role === "start" ? "starting" : "on the bench") : "in the squad"}` : ""].filter(Boolean).join(" · ")
                 : [e.place ? e.title : "", e.s && totalMins(e.s) ? `Finishes ${clock(addMins(e.time, totalMins(e.s)))}` : ""].filter(Boolean).join(" · ")}
             </p>
             {e.m && e.date === today && <LiveScore m={e.m} />}

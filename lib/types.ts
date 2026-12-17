@@ -5,7 +5,7 @@ export type Position = "GK" | "DEF" | "MID" | "FWD";
 export type Category = "warmup" | "technical" | "tactical" | "game" | "fitness" | "cooldown";
 
 export type Club = { id: string; name: string; logo_url: string | null; brand_primary?: string | null; brand_accent?: string | null; /** "lite" (free) or "pro". Missing (before update 31) counts as Pro. */ plan?: "lite" | "pro"; /** The club owner (update 48): always an admin; only they can hand ownership on. */ owner_id?: string | null; /** Home ground for the weather forecast (update 53). */ ground_name?: string | null; ground_lat?: number | null; ground_lon?: number | null };
-export type Team = { id: string; club_id: string; name: string; age_group: string; coach_name: string; logo_url: string | null; /** Match review (AI player feedback) switched on by a club admin for this team (update 33). */ match_ai?: boolean; /** AI analyst reports from video frames switched on by a club admin (update 40). */ video_ai?: boolean; /** Club admin agreed to share this team's tagged clips to improve Overlap (update 41). */ training_opt_in?: boolean; /** "junior" or "pro" (NPL/seniors); unset follows the age group (update 66). */ style?: "junior" | "pro" | null };
+export type Team = { id: string; club_id: string; name: string; age_group: string; coach_name: string; logo_url: string | null; /** Match review (AI player feedback) switched on by a club admin for this team (update 33). */ match_ai?: boolean; /** AI analyst reports from video frames switched on by a club admin (update 40). */ video_ai?: boolean; /** Club admin agreed to share this team's tagged clips to improve Overlap (update 41). */ training_opt_in?: boolean; /** "junior" or "pro" (NPL/seniors); unset follows the age group (update 66). */ style?: "junior" | "pro" | null; /** Players and parents see the starting line-up once it's released; unset: Pro/NPL yes, junior no (update 68). */ lineup_reveal?: boolean | null; /** Adult team: players join themselves, no parents; unset follows the age group (update 68). */ adult?: boolean | null };
 export type Player = {
   id: string;
   club_id: string;
@@ -86,6 +86,14 @@ export type Match = {
   potm_player_id?: string | null;
   /** Being played right now (update 59): "live" or "ht" (half-time). */
   live_state?: "live" | "ht" | null;
+  /** Line-up release (update 68): the coach's choice (a time, "infinity" = held, empty = automatic). */
+  lineup_release_at?: string | null;
+  /** When the team was told the line-up is out. */
+  lineup_sent_at?: string | null;
+  /** When the line-up goes (or went) out to players and parents; empty if this team doesn't release line-ups. */
+  lineup_out_at?: string | null;
+  /** Players and parents can see the starting line-up now. */
+  lineup_out?: boolean;
   updated_at: string;
 };
 /** A moment of pride (update 54): a player scored, set one up, was player of the match, or reached a goal. */
@@ -103,6 +111,11 @@ export type MatchPlayer = {
   assists: number;
   yellow: number;
   red: number;
+  /** For players and parents (update 68): the name of everyone in the announced squad... */
+  full_name?: string;
+  shirt_number?: number | null;
+  /** ...and true while the starting line-up hasn't been released (role is then just a placeholder). */
+  lineup_hidden?: boolean;
 };
 /** What a coach logs for one player after a match (staff only). */
 export type MatchReview = {

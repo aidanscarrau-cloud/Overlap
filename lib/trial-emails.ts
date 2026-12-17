@@ -106,9 +106,12 @@ export function welcomeEmail(
     test?: boolean;
     /** "invite": the club is moving the family onto Overlap (not a trial offer). */
     mode?: "trial" | "invite";
+    /** An adult team's player invite (update 68): written to the player, not a parent. */
+    self?: boolean;
   },
 ) {
   const first = o.player.split(" ")[0];
+  const self = !!o.self;
   const join = `${o.siteUrl}/join/${o.code}`;
   const invite = o.mode === "invite";
   return {
@@ -119,11 +122,13 @@ export function welcomeEmail(
       ? "TEST EMAIL 2 OF 3 – WELCOME. Families get this automatically once they press Accept on the offer. It's how they set up their Overlap account. The code below is a sample and won't work."
       : undefined,
     kicker: invite ? "You're invited" : "Welcome to the club",
-    subject: invite ? `${o.club.name}: join ${first}'s team on Overlap` : `${o.test ? "[Test 2 of 3: Welcome] " : ""}Welcome to ${o.club.name}: set up your account`,
-    greeting: `Hi ${o.parentName.split(" ")[0] || "there"},`,
+    subject: invite ? (self ? `${o.club.name}: join ${o.team} on Overlap` : `${o.club.name}: join ${first}'s team on Overlap`) : `${o.test ? "[Test 2 of 3: Welcome] " : ""}Welcome to ${o.club.name}: set up your account`,
+    greeting: `Hi ${(self ? first : o.parentName.split(" ")[0]) || "there"},`,
     paragraphs: [
-      invite ? `${o.club.name} is moving ${o.team} onto Overlap, and ${first} is already in the squad.` : `Great news: ${first} is now part of ${o.team}!`,
-      `${o.club.name} is trialling Overlap for training times, matches, team chat and ${first}'s development. It takes about a minute to set up.`,
+      invite
+        ? `${o.club.name} is moving ${o.team} onto Overlap, and ${self ? "you're" : `${first} is`} already in the squad.`
+        : `Great news: ${self ? "you're" : `${first} is`} now part of ${o.team}!`,
+      `${o.club.name} is trialling Overlap for training times, matches, team chat and ${self ? "your" : `${first}'s`} development. It takes about a minute to set up.`,
     ],
     code: { label: "Your club code", value: o.code },
     button: { label: "Set up my account", url: join },
@@ -134,8 +139,8 @@ export function welcomeEmail(
           "Press Set up my account above. It opens Overlap with your club code already filled in.",
           "Enter your name, email and a password to create your account. Already use Overlap? Choose Sign in instead.",
           "If asked, check your inbox and confirm your email address.",
-          `Your club code is already filled in. Press Join club and you're in, linked to ${first}. (If the code box is ever empty, type ${o.code}.)`,
-          "A second parent or guardian can use the same button and code.",
+          `Your club code is already filled in. Press Join club and you're in, linked to ${self ? "your player profile" : first}. (If the code box is ever empty, type ${o.code}.)`,
+          ...(self ? [] : ["A second parent or guardian can use the same button and code."]),
         ],
       },
       {

@@ -130,6 +130,11 @@ export async function getClubData(): Promise<ClubData> {
       supabase.from("matches").select("id,live_state").eq("club_id", clubId).not("live_state", "is", null),
       supabase.from("teams").select("id,style").eq("club_id", clubId),
       supabase.from("player_away").select("id,player_id,from_date,to_date,note").eq("club_id", clubId).gte("to_date", new Date(Date.now() - 864e5).toISOString().slice(0, 10)).order("from_date"),
+      // Line-up release (update 68): when each line-up goes out, each team's switch, and the announced squads
+      // for players and parents (names for the whole squad; who starts only once it's out).
+      supabase.from("matches").select("id,lineup_release_at,lineup_sent_at,lineup_out_at,lineup_is_out").eq("club_id", clubId),
+      supabase.from("teams").select("id,lineup_reveal,adult").eq("club_id", clubId),
+      lean ? supabase.rpc("match_squads", { p_club: clubId }) : Promise.resolve({ data: [], error: { message: "staff" } }),
     ]);
   };
 
@@ -143,7 +148,7 @@ export async function getClubData(): Promise<ClubData> {
   const mine = mems.find((m) => m.club_id === wanted) ?? mems[0];
   const clubId = mine.club_id;
 
-  const [teams, players, drills, sessions, attendance, members, memberTeams, memberPlayers, playerTeams, rolePerms, playerNotes, sessionNotes, announcements, replies, loads, evaluations, goals, goalUpdates, profile, inbox, prefs, matches, matchPlayers, matchReplies, selfReviews, chatAllowed, chats, brand, lineups, fitnessDays, fitnessResults, fitnessBands, injuries, trials, trialDates, trialApplicants, trialAttendance, trialRatings, planRow, avatarRows, reviewRows, reportRows, aiRow, videoRows, videoJobs, scorerRows, numberRows, videoAiRows, trainingRows, ownerRow, groundRow, momentRows, potmRows, liveRows, styleRows, awayRows] =
+  const [teams, players, drills, sessions, attendance, members, memberTeams, memberPlayers, playerTeams, rolePerms, playerNotes, sessionNotes, announcements, replies, loads, evaluations, goals, goalUpdates, profile, inbox, prefs, matches, matchPlayers, matchReplies, selfReviews, chatAllowed, chats, brand, lineups, fitnessDays, fitnessResults, fitnessBands, injuries, trials, trialDates, trialApplicants, trialAttendance, trialRatings, planRow, avatarRows, reviewRows, reportRows, aiRow, videoRows, videoJobs, scorerRows, numberRows, videoAiRows, trainingRows, ownerRow, groundRow, momentRows, potmRows, liveRows, styleRows, awayRows, lineupRows, revealRows, squadRows] =
     // Use the early load unless it was for another club, or skipped staff data for someone who is now staff.
     guessed && mine.club_id === wanted && !(leanHint && mine.role !== "parent" && mine.role !== "player")
       ? guessed
@@ -224,7 +229,9 @@ export async function getClubData(): Promise<ClubData> {
       const train = new Set(trainingRows.error ? [] : ((trainingRows.data ?? []) as { id: string; training_opt_in: boolean }[]).filter((t) => t.training_opt_in).map((t) => t.id));
       // Each team's style (update 66); unset follows the age group.
       const styles = new Map(styleRows.error ? [] : ((styleRows.data ?? []) as { id: string; style: "junior" | "pro" | null }[]).map((r) => [r.id, r.style]));
-      return teamList.map((t) => ({ ...t, match_ai: on.has(t.id), video_ai: vid.has(t.id), training_opt_in: train.has(t.id), style: styles.get(t.id) ?? null }));
+      // Line-up switch and adult teams (update 68).
+      const more = new Map(revealRows.error ? [] : ((revealRows.data ?? []) as { id: string; lineup_reveal: boolean | null; adult: boolean | null }[]).map((r) => [r.id, r]));
+      return teamList.map((t) => ({ ...t, match_ai: on.has(t.id), video_ai: vid.has(t.id), training_opt_in: train.has(t.id), style: styles.get(t.id) ?? null, lineup_reveal: more.get(t.id)?.lineup_reveal ?? null, adult: more.get(t.id)?.adult ?? null }));
     })(),
     players: playerList,
     drills: (drills.data ?? []) as Drill[],
@@ -247,9 +254,26 @@ export async function getClubData(): Promise<ClubData> {
       const potm = new Map(potmRows.error ? [] : ((potmRows.data ?? []) as { id: string; potm_player_id: string }[]).map((r) => [r.id, r.potm_player_id]));
       // Matches being played right now (update 59).
       const live = new Map(liveRows.error ? [] : ((liveRows.data ?? []) as { id: string; live_state: "live" | "ht" }[]).map((r) => [r.id, r.live_state]));
-      return (matches.error ? [] : ((matches.data ?? []) as Match[])).map((m) => ({ ...m, video_url: videos.get(m.id) ?? null, potm_player_id: potm.get(m.id) ?? null, live_state: live.get(m.id) ?? null }));
+      type LineupRow = { id: string; lineup_release_at: string | null; lineup_sent_at: string | null; lineup_out_at: string | null; lineup_is_out: boolean };
+      const lu = new Map(lineupRows.error ? [] : ((lineupRows.data ?? []) as LineupRow[]).map((r) => [r.id, r]));
+      return (matches.error ? [] : ((matches.data ?? []) as Match[])).map((m) => {
+        const l = lu.get(m.id);
+        return {
+          ...m,
+          video_url: videos.get(m.id) ?? null,
+          potm_player_id: potm.get(m.id) ?? null,
+          live_state: live.get(m.id) ?? null,
+          // Left out before update 68, so the app can tell "not released" from "not there yet".
+          ...(l ? { lineup_release_at: l.lineup_release_at, lineup_sent_at: l.lineup_sent_at, lineup_out_at: l.lineup_out_at, lineup_out: l.lineup_is_out } : {}),
+        };
+      });
     })(),
-    matchPlayers: matchPlayers.error ? [] : ((matchPlayers.data ?? []) as MatchPlayer[]),
+    // Players and parents get the whole announced squad (update 68); before it, only their own child's rows.
+    matchPlayers: !squadRows.error
+      ? ((squadRows.data ?? []) as (Omit<MatchPlayer, "role"> & { role: "start" | "bench" | null; full_name: string; shirt_number: number | null })[]).map((r) => ({ ...r, role: r.role ?? "bench", lineup_hidden: r.role === null }))
+      : matchPlayers.error
+        ? []
+        : ((matchPlayers.data ?? []) as MatchPlayer[]),
     matchReplies: matchReplies.error ? [] : ((matchReplies.data ?? []) as MatchReply[]),
     selfReviews: selfReviews.error ? [] : ((selfReviews.data ?? []) as SelfReview[]),
     chatAllowed: chatAllowed.access !== "none",

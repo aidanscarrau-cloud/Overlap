@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { autoStyle } from "@/lib/style";
+import { autoAdult, autoStyle } from "@/lib/style";
 import { useApp } from "../AppProvider";
 import { ConfirmButton, SheetFrame } from "./SheetFrame";
 import { errMsg } from "@/lib/format";
@@ -13,9 +13,12 @@ export function TeamSheet({ id }: { id: string | null }) {
   const t = id ? data.teams.find((x) => x.id === id) : null;
   const [d, setD] = useState({ name: t?.name ?? "", age_group: t?.age_group ?? "", coach_name: t?.coach_name ?? "" });
   const [style, setStyle] = useState<"" | "junior" | "pro">(t?.style ?? "");
+  const [reveal, setReveal] = useState<"" | "yes" | "no">(t?.lineup_reveal == null ? "" : t.lineup_reveal ? "yes" : "no");
+  const [adult, setAdult] = useState<"" | "yes" | "no">(t?.adult == null ? "" : t.adult ? "yes" : "no");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   if (!isAdmin) return <SheetFrame title="Teams">Only club admins can manage teams.</SheetFrame>;
+  const isAdult = adult === "" ? autoAdult(d.age_group) : adult === "yes";
   const nPlayers = t ? data.players.filter((p) => p.team_id === t.id).length : 0;
   const nSessions = t ? data.sessions.filter((s) => s.team_id === t.id).length : 0;
 
@@ -34,6 +37,21 @@ export function TeamSheet({ id }: { id: string | null }) {
       if (st.error && !/style/.test(st.error.message)) {
         setBusy(false);
         return setErr(errMsg(st.error));
+      }
+    }
+    // Starting line-up for players and parents (update 68), also saved on its own.
+    // and who joins: adult teams have no parents (also update 68).
+    const yn = (v: boolean | null | undefined) => (v == null ? "" : v ? "yes" : "no");
+    const asBool = (v: "" | "yes" | "no") => (v === "" ? null : v === "yes");
+    const change = {
+      ...(yn(t?.lineup_reveal) !== reveal ? { lineup_reveal: asBool(reveal) } : {}),
+      ...(yn(t?.adult) !== adult ? { adult: asBool(adult) } : {}),
+    };
+    if (Object.keys(change).length) {
+      const lr = await supabase.from("teams").update(change).eq("id", res.data.id as string);
+      if (lr.error && !/lineup_reveal|adult/.test(lr.error.message)) {
+        setBusy(false);
+        return setErr(errMsg(lr.error));
       }
     }
     if (!t) setTeam(res.data.id as string);
@@ -93,6 +111,27 @@ export function TeamSheet({ id }: { id: string | null }) {
           {(style || autoStyle(d.age_group)) === "pro"
             ? "Goals show as a broadcast-style banner, player cards show ratings from coach reviews, and highlights replace proud moments."
             : "Goals and clean sheets get full-screen celebrations, taps get sparks, and player cards show what kids are proud of (no ratings)."}
+        </small>
+      </label>
+      <label className="field">
+        <span>Who joins</span>
+        <select className="input" id="t-adult" value={adult} onChange={(e) => setAdult(e.target.value as "" | "yes" | "no")}>
+          <option value="">Automatic: {autoAdult(d.age_group) ? "players themselves (adults)" : "parents and players"} for this age group</option>
+          <option value="yes">Adult team: players join themselves, no parents</option>
+          <option value="no">Junior team: parents join for their child (players can too)</option>
+        </select>
+      </label>
+      <label className="field">
+        <span>Starting line-up for {isAdult ? "players" : "players and parents"}</span>
+        <select className="input" id="t-lineup" value={reveal} onChange={(e) => setReveal(e.target.value as "" | "yes" | "no")}>
+          <option value="">Automatic: {(style || autoStyle(d.age_group)) === "pro" ? "released the day before" : "squad only"} for this style</option>
+          <option value="yes">Release it: 6pm the day before, or when the coach chooses</option>
+          <option value="no">Squad only: they see who&apos;s in, not who starts</option>
+        </select>
+        <small className="muted">
+          {(reveal === "" ? (style || autoStyle(d.age_group)) === "pro" : reveal === "yes")
+            ? `${isAdult ? "Players see" : "Players and parents see"} the squad when it's announced, and who starts (with positions) at 6pm the day before. Everyone is told when it's out.`
+            : `${isAdult ? "Players see" : "Players and parents see"} who's in the squad when it's announced. Who starts and the positions stay with the coaches.`}
         </small>
       </label>
       {t ? (

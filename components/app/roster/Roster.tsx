@@ -1,5 +1,6 @@
 "use client";
 
+import { adultTeam } from "@/lib/style";
 import { useEffect, useMemo, useState } from "react";
 import { useApp } from "../AppProvider";
 import { NoTeams } from "../views/Overview";
@@ -15,7 +16,9 @@ const PRESETS = ["Canteen", "Oranges", "Linesman", "Ground setup", "Pack up", "T
 export function Roster() {
   const { data, isAdmin, team, canDo } = useApp();
   const { duties, reload, missing } = useDuties(70);
-  if (data.role === "player")
+  // Players in adult teams take jobs themselves (update 68); in junior teams volunteering is for parents.
+  const adultPlayer = data.role === "player" && data.teams.some((t) => adultTeam(t) && data.myTeamIds.includes(t.id));
+  if (data.role === "player" && !adultPlayer)
     return (
       <div className="empty">
         Volunteering is for parents. <a href="/home">Back to home</a>
@@ -104,9 +107,11 @@ function StaffRoster({ teamId, duties, reload }: { teamId: string; duties: Duty[
   const [busy, setBusy] = useState<string | null>(null);
   const [fair, setFair] = useState<{ player: string; parents: string; done: number }[] | null>(null);
 
-  // Parents in this team, for putting someone on a job by hand.
+  // Parents in this team (the players themselves in an adult team), for putting someone on a job by hand.
+  const team = data.teams.find((t) => t.id === teamId);
+  const adult = adultTeam(team);
   const teamPlayers = new Set(data.players.filter((p) => p.team_ids.includes(teamId)).map((p) => p.id));
-  const parents = data.members.filter((m) => m.role === "parent" && m.player_ids.some((id) => teamPlayers.has(id))).sort((a, b) => a.full_name.localeCompare(b.full_name));
+  const parents = data.members.filter((m) => (m.role === "parent" || (adult && m.role === "player")) && m.player_ids.some((id) => teamPlayers.has(id))).sort((a, b) => a.full_name.localeCompare(b.full_name));
 
   useEffect(() => {
     supabase.rpc("duty_fair_share", { p_team: teamId }).then(({ data: rows }) => setFair((rows ?? []) as { player: string; parents: string; done: number }[]));
@@ -147,7 +152,7 @@ function StaffRoster({ teamId, duties, reload }: { teamId: string; duties: Duty[
     <>
       <div className="roster-bar">
         <p className="muted" style={{ margin: 0 }}>
-          {duties.length ? `${duties.length - open_} of ${duties.length} jobs filled.` : "No jobs yet."} Only parents see the roster. Everyone on a job gets a reminder the day before.
+          {duties.length ? `${duties.length - open_} of ${duties.length} jobs filled.` : "No jobs yet."} Only {adult ? "players" : "parents"} see the roster. Everyone on a job gets a reminder the day before.
         </p>
         <button type="button" className="btn primary" onClick={() => setAdding((a) => !a)} disabled={!games.length}>
           {games.length ? "Add jobs to games" : "No upcoming games"}
@@ -223,17 +228,17 @@ function StaffRoster({ teamId, duties, reload }: { teamId: string; duties: Duty[
               <span className="duty-acts">
                 {open(d) && (
                   <>
-                    <button type="button" className="btn sm" disabled={!!busy} onClick={() => rpc(d.id, "ask_for_duty", { p_slot: d.id }, (n) => (n ? `Asked ${n} ${n === 1 ? "parent" : "parents"}` : "Everyone's already been asked today"))}>
+                    <button type="button" className="btn sm" disabled={!!busy} onClick={() => rpc(d.id, "ask_for_duty", { p_slot: d.id }, (n) => (n ? `Asked ${n} ${adult ? (n === 1 ? "player" : "players") : n === 1 ? "parent" : "parents"}` : "Everyone's already been asked today"))}>
                       Ask for help
                     </button>
                     {parents.length > 0 && (
                       <select
                         className="input sm"
                         value=""
-                        aria-label={`Put a parent on ${d.role}`}
+                        aria-label={`Put ${adult ? "a player" : "a parent"} on ${d.role}`}
                         onChange={(e) => e.target.value && rpc(d.id, "assign_duty", { p_slot: d.id, p_user: e.target.value }, () => "Added")}
                       >
-                        <option value="">Add a parent…</option>
+                        <option value="">{adult ? "Add a player…" : "Add a parent…"}</option>
                         {parents
                           .filter((p) => !d.volunteers.some((v) => v.user_id === p.user_id))
                           .map((p) => (
@@ -262,7 +267,7 @@ function StaffRoster({ teamId, duties, reload }: { teamId: string; duties: Duty[
             {fair.map((f) => (
               <li key={f.player}>
                 <span>
-                  <b>{f.player}</b> <small className="muted">{f.parents || "No parent on Overlap yet"}</small>
+                  <b>{f.player}</b> <small className="muted">{f.parents || (adult ? "Not on Overlap yet" : "No parent on Overlap yet")}</small>
                 </span>
                 <span className={`pill${f.done ? "" : " accent"}`}>{f.done}</span>
               </li>

@@ -6,6 +6,7 @@ import { Modal } from "../fitness/Fitness";
 import { errMsg } from "@/lib/format";
 import { guessPos, parseCsv, parseDob, tidyName } from "@/lib/trials";
 import type { Team } from "@/lib/types";
+import { adultTeam } from "@/lib/style";
 
 /* Bring a whole squad (or club) in from a registration spreadsheet, e.g. a PlayHQ export saved as CSV.
    Players land in the right teams; families can be emailed an invite that links them to their player. */
@@ -132,6 +133,10 @@ export function ImportPlayers({ team, onClose }: { team: Team; onClose: () => vo
   const already = people.filter((p) => p.teamId && existing.has(`${p.teamId}|${p.name.toLowerCase()}`)).length;
   const noTeam = people.filter((p) => !p.teamId).length;
   const withEmail = ready.filter((p) => p.email).length;
+  // Adult teams (update 68): the email is the player's own and the invite is a player invite.
+  const adultIds = new Set(data.teams.filter((t) => adultTeam(t)).map((t) => t.id));
+  const allAdult = ready.length > 0 && ready.every((p) => adultIds.has(p.teamId));
+  const someAdult = ready.some((p) => adultIds.has(p.teamId));
   const unmatched = Object.entries(teamFor).filter(([, id]) => !id).map(([v]) => v);
 
   async function run() {
@@ -158,16 +163,16 @@ export function ImportPlayers({ team, onClose }: { team: Team; onClose: () => vo
         const part = wants.slice(i, i + 100);
         const { data: inv, error } = await supabase
           .from("invites")
-          .insert(part.map(({ a }) => ({ club_id: data.club.id, role: "parent", team_id: a.team_id, player_id: a.id, max_uses: 2, expires_at: expires })))
+          .insert(part.map(({ a }) => ({ club_id: data.club.id, role: adultIds.has(a.team_id) ? "player" : "parent", team_id: a.team_id, player_id: a.id, max_uses: adultIds.has(a.team_id) ? 1 : 2, expires_at: expires })))
           .select("code,player_id");
         if (error) {
           setErr(`Players were added, but invites couldn't be created: ${errMsg(error)}`);
           break;
         }
         const codeFor = new Map((inv ?? []).map((x) => [x.player_id as string, x.code as string]));
-        const items = part.map(({ a, p }) => ({ code: codeFor.get(a.id) ?? "", email: p!.email, parent_name: p!.pname })).filter((x) => x.code);
+        const items = part.map(({ a, p }) => ({ code: codeFor.get(a.id) ?? "", email: p!.email, parent_name: adultIds.has(a.team_id) ? "" : p!.pname })).filter((x) => x.code);
         for (let j = 0; j < items.length; j += 20) {
-          setBusy(`Emailing families… ${i + j}/${wants.length}`);
+          setBusy(`Emailing ${allAdult ? "players" : "families"}… ${i + j}/${wants.length}`);
           try {
             const r = await fetch("/api/invites/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ items: items.slice(j, j + 20) }) });
             const jr = (await r.json()) as { ok: boolean; sent?: number; failed?: string[]; error?: string };
@@ -226,7 +231,7 @@ export function ImportPlayers({ team, onClose }: { team: Team; onClose: () => vo
             <ul>
               {invite && <li>{done.invited} famil{done.invited === 1 ? "y" : "ies"} emailed an invite (it links them to their player and works for 60 days)</li>}
               {done.failed > 0 && <li>{done.failed} email{done.failed === 1 ? "" : "s"} couldn&apos;t be sent. Create those invites from Club &amp; members.</li>}
-              {invite && done.noEmail > 0 && <li>{done.noEmail} had no parent email. Invite them from Club &amp; members.</li>}
+              {invite && done.noEmail > 0 && <li>{done.noEmail} had no {allAdult ? "email" : "parent email"}. Invite them from Club &amp; members.</li>}
               {done.skipped > 0 && <li>{done.skipped} skipped (already in the squad, no team, or listed twice)</li>}
             </ul>
             {err && <p className="tp-err">{err}</p>}
@@ -301,7 +306,11 @@ export function ImportPlayers({ team, onClose }: { team: Team; onClose: () => vo
 
             <label className="tr-check">
               <input type="checkbox" checked={invite} onChange={(e) => setInvite(e.target.checked)} />
-              Email each family an invite to join (links them to their player, works for 60 days, a second parent can use it too)
+              {allAdult
+                ? "Email each player an invite to join (links them to their own profile, works for 60 days)"
+                : someAdult
+                  ? "Email each family, or the player themselves for adult teams, an invite to join (works for 60 days)"
+                  : "Email each family an invite to join (links them to their player, works for 60 days, a second parent can use it too)"}
             </label>
 
             <div className="imp-sum">
@@ -320,7 +329,7 @@ export function ImportPlayers({ team, onClose }: { team: Team; onClose: () => vo
               )}
               {invite && (
                 <span>
-                  <b>{withEmail}</b> with a parent email
+                  <b>{withEmail}</b> with {allAdult ? "an email" : "a parent email"}
                 </span>
               )}
             </div>

@@ -21,8 +21,8 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
   const p = await preview((await params).code);
   const title = p ? `Join ${p.club} on Overlap` : "Join your club on Overlap";
   const description = p
-    ? `${p.team ? `${p.team}: ` : ""}reply to training, see the schedule and chat with the team. Free for families, any phone.`
-    : "Reply to training, see the schedule and chat with the team. Free for families, any phone.";
+    ? `${p.team ? `${p.team}: ` : ""}reply to training, see the schedule and chat with the team. Free, and works on any phone.`
+    : "Reply to training, see the schedule and chat with the team. Free, and works on any phone.";
   return { title: { absolute: title }, description, robots: { index: false }, openGraph: { title, description, siteName: "Overlap", type: "website" }, twitter: { card: "summary_large_image", title, description } };
 }
 
