@@ -50,6 +50,7 @@ const PRO_PATHS = ["/development", "/fitness", "/trials", "/insights", "/drills"
 // Families only get the essentials: replying to training, their child's progress, and chat.
 const FAMILY_NAV = [
   { href: "/home", label: "Home", short: "Home", icon: "i-home" },
+  { href: "/team", label: "Team", short: "Team", icon: "i-squad" },
   {
     href: "/development",
     label: "Progress",
@@ -92,7 +93,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => setMore(false), [path]);
   // Phone menu: the four places people use most, the rest under More.
   // Families reach Account from the avatar at the top; coaches find Development and the rest under More.
-  const PHONE = ["/home", "/sessions", family ? (lite ? "/announcements" : "/development") : "/squad", "/chat"];
+  // Families: Home, Team (the team list), Progress (or News) and Chat.
+  const PHONE = family ? ["/home", "/team", lite ? "/announcements" : "/development", "/chat"] : ["/home", "/sessions", "/squad", "/chat"];
   const moreItems = nav.filter((n) => !PHONE.includes(n.href));
 
   function switchClub(id: string) {

@@ -45,7 +45,9 @@ export function ClubPage() {
         ...(isAdmin ? ["teams", "settings", "permissions"] : []),
         "account",
       ] as ClubTab[]);
-  const [tab, setTab] = useState<ClubTab>(tabs[0]);
+  const [picked, setTab] = useState<ClubTab>(tabs[0]);
+  // A tab this role doesn't have (e.g. right after an admin starts a preview) falls back to the first one.
+  const tab = tabs.includes(picked) ? picked : tabs[0];
   useEffect(() => {
     const fromHash = window.location.hash.slice(1) as ClubTab;
     let saved: ClubTab | null = null;

@@ -13,7 +13,7 @@ const WIDTH = Number(process.env.WIDTH || 390);
 mkdirSync(OUT, { recursive: true });
 const PW = "walk-Through-1";
 const staff = ["/home", "/sessions", "/matches", "/squad", "/chat", "/roster", "/development", "/fitness", "/trials", "/insights", "/analysis", "/announcements", "/drills", "/club", "/notifications", "@matchday", "@player", "@devplayer"];
-const family = ["/home", "/development", "/chat", "/club", "/notifications", "/fitness", "/roster", "@devplayer", "@player"];
+const family = ["/home", "/team", "/development", "/chat", "/club", "/notifications", "/fitness", "/roster", "@devplayer", "@player"];
 const people = [
   ["admin", S.admin.email, S.admin.password, staff],
   ["coach", `coach-${S.run}@example.com`, PW, staff],

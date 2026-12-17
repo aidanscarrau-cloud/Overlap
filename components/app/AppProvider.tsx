@@ -127,8 +127,55 @@ export function AppProvider({ data: serverData, initialTeam, children }: { data:
     const player = viewAs.playerId ? realData.players.find((p) => p.id === viewAs.playerId) : undefined;
     const family = viewAs.role === "parent" || viewAs.role === "player";
     const teamIds = family ? (player?.team_ids ?? []) : viewAs.teamId ? [viewAs.teamId] : [];
+    // A family preview shows what their own login would load: their teams and teammates only, the announced
+    // squads with who starts hidden until the line-up is out (update 68), and none of the coaches' data.
+    const inTeams = (ids: string[]) => ids.some((t) => teamIds.includes(t));
+    const famMatches = new Map(realData.matches.filter((m) => teamIds.includes(m.team_id)).map((m) => [m.id, m]));
+    const familyOnly = family
+      ? {
+          teams: realData.teams.filter((t) => teamIds.includes(t.id)),
+          players: realData.players.filter((p) => inTeams(p.team_ids)),
+          // Families can't load the club's member list: only their own family's accounts.
+          members: realData.members.filter((m) => !!player && m.player_ids.includes(player.id)),
+          matches: [...famMatches.values()],
+          sessions: realData.sessions.filter((x) => teamIds.includes(x.team_id)),
+          announcements: realData.announcements.filter((a) => !a.team_id || teamIds.includes(a.team_id)),
+          matchPlayers: realData.matchPlayers
+            .filter((r) => {
+              const m = famMatches.get(r.match_id);
+              return !!m && (m.squad_published || m.status === "played");
+            })
+            .map((r) => {
+              const m = famMatches.get(r.match_id)!;
+              const own = r.player_id === player?.id;
+              const known = !!m.lineup_out || (own && m.status === "played");
+              return {
+                ...r,
+                role: known ? r.role : ("bench" as const),
+                slot: known ? r.slot : null,
+                lineup_hidden: !known,
+                minutes: own ? r.minutes : null,
+                goals: own || m.status === "played" ? r.goals : 0,
+                assists: own ? r.assists : 0,
+                yellow: own ? r.yellow : 0,
+                red: own ? r.red : 0,
+              };
+            }),
+          lineups: [],
+          fitnessDays: [],
+          fitnessResults: [],
+          fitnessBands: [],
+          trials: [],
+          trialDates: [],
+          trialApplicants: [],
+          trialAttendance: [],
+          trialRatings: [],
+          videoJobs: [],
+        }
+      : {};
     return {
       ...realData,
+      ...familyOnly,
       role: viewAs.role,
       perms: permsFor(viewAs.role, realData.rolePerms),
       myTeamIds: teamIds,

@@ -1965,3 +1965,19 @@ button.pl-slot:not([data-empty]){cursor:grab}
 @media (prefers-reduced-motion:reduce){.plive-flash,.plive-status.on::before{animation:none}}
 .share-live{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
 .share-live-row{display:flex;flex-wrap:wrap;gap:8px}
+/* Team list for players and parents */
+.team-page{display:grid;gap:16px}
+.team-card{padding:16px;display:grid;gap:12px}
+.team-card-h{display:flex;align-items:center;gap:12px}
+.team-card-h span{display:grid;min-width:0}
+.team-card-h b{font-family:var(--display);font-size:22px;line-height:1.1}
+.team-card-h small{color:var(--muted);font-size:13.5px}
+.team-coaches{margin:0;font-size:14px}
+.team-coaches span{color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-right:6px}
+.team-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.team-list li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.team-list li b{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--accent-soft);color:var(--ink);font-size:14px}
+.team-list .team-name{min-width:0;overflow-wrap:anywhere;font-size:15px}
+.team-list .team-name em{font-style:normal;font-size:11.5px;font-weight:700;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--accent);color:#fff;vertical-align:1px}
+.team-list li small{color:var(--muted);font-size:13px}
+.team-list li.me{border-color:var(--accent)}

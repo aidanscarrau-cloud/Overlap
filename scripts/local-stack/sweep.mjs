@@ -8,7 +8,7 @@ const S = JSON.parse(readFileSync(new URL("../../e2e/.state.json", import.meta.u
 const BASE = process.env.BASE || "http://localhost:3100";
 const PW = "walk-Through-1";
 const staffPages = ["/home", "/sessions", "/matches", "/squad", "/chat", "/roster", "/development", "/fitness", "/trials", "/insights", "/analysis", "/announcements", "/drills", "/club", "/notifications"];
-const familyPages = ["/home", "/development", "/chat", "/club", "/notifications", "/fitness", "/roster"];
+const familyPages = ["/home", "/team", "/development", "/chat", "/club", "/notifications", "/fitness", "/roster"];
 const people = [
   ["admin", S.admin.email, S.admin.password, staffPages],
   ["coach", `coach-${S.run}@example.com`, PW, staffPages],
